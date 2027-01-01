@@ -1,0 +1,2632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>留学生排班 · 7天工时核查 &amp; 工资核算器</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --subtle: #f1f5f9;
+      --text: #0f172a;
+      --text-2: #475569;
+      --muted: #94a3b8;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --ok: #059669;
+      --ok-soft: #ecfdf5;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --sky: #0284c7;
+      --sky-soft: #f0f9ff;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 48px;
+    }
+    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .hidden { display: none !important; }
+
+    /* 错误自愈横幅 */
+    .fatal-banner {
+      max-width: 1340px; margin: 12px auto 0; padding: 12px 16px;
+      background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px;
+      color: #991b1b; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px; font-size: 13px;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      background: var(--card); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 40; box-shadow: var(--shadow-sm);
+    }
+    .topbar-inner {
+      max-width: 1340px; margin: 0 auto; padding: 12px 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff;
+      font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.28);
+    }
+    .brand-title { font-size: 16px; font-weight: 700; line-height: 1.25; }
+    .brand-sub { font-size: 12px; color: var(--text-2); }
+
+    .main-tabs {
+      display: inline-flex; background: var(--subtle); padding: 4px; border-radius: 12px; gap: 4px;
+    }
+    .main-tab-btn {
+      padding: 7px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--text-2);
+      transition: all 0.15s;
+    }
+    .main-tab-btn.active { background: var(--card); color: var(--primary); box-shadow: var(--shadow-sm); }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .toolbar-sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+    .btn {
+      position: relative;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s; white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn-outline { background: var(--card); border: 1px solid var(--border-strong); color: var(--text-2); }
+    .btn-outline:hover:not(:disabled) { background: var(--subtle); color: var(--text); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-dark { background: #1e293b; color: #fff; }
+    .btn-dark:hover:not(:disabled) { background: #0f172a; }
+    .btn-sky { background: var(--sky); color: #fff; }
+    .btn-sky:hover:not(:disabled) { background: #0369a1; }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-ok:hover:not(:disabled) { background: #047857; }
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); }
+    .btn-danger-soft:hover:not(:disabled) { background: #fee2e2; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-xs { padding: 3px 8px; font-size: 11px; }
+
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0;
+    }
+    .status-dot.on { background: #10b981; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22); }
+    .status-dot.off { background: #94a3b8; }
+    .dirty-dot {
+      position: absolute; top: -3px; right: -3px; width: 9px; height: 9px;
+      border-radius: 50%; background: #f59e0b; border: 2px solid #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    /* 主容器 */
+    .container {
+      max-width: 1340px; margin: 0 auto; padding: 18px 16px 0;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+
+    /* KPI 条 */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 15px 17px; box-shadow: var(--shadow-sm);
+    }
+    .kpi-card.accent { background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%); border-color: #bfdbfe; }
+    .kpi-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; font-weight: 600; color: var(--text-2); gap: 6px;
+    }
+    .kpi-val-row { margin-top: 6px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .kpi-val { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .kpi-val.money { color: var(--primary); }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .pill {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 600; white-space: nowrap;
+    }
+    .pill-ok { background: var(--ok-soft); color: var(--ok); }
+    .pill-warn { background: var(--warn-soft); color: var(--warn); }
+    .pill-danger { background: var(--danger-soft); color: var(--danger); }
+    .pill-sky { background: var(--sky-soft); color: var(--sky); }
+    .pill-purple { background: var(--purple-soft); color: var(--purple); }
+    .pill-gray { background: var(--subtle); color: var(--text-2); }
+
+    /* 警报栏 */
+    .alert-bar {
+      background: var(--danger-soft); border: 1px solid #fecaca; border-radius: 14px; padding: 12px 16px;
+    }
+    .alert-title {
+      display: flex; justify-content: space-between; font-size: 13px; font-weight: 700;
+      color: var(--danger); margin-bottom: 8px;
+    }
+    .alert-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .alert-chip {
+      background: #fff; border: 1px solid #fecaca; color: var(--danger);
+      padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    }
+
+    /* 卡片与网格 */
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: var(--shadow-sm); overflow: hidden;
+    }
+    .card-hd {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; }
+    .card-bd { padding: 16px 18px; }
+
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr); gap: 18px; align-items: start; }
+    .stack { display: flex; flex-direction: column; gap: 18px; }
+
+    /* 日历 */
+    .cal-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cal-month { font-size: 16px; font-weight: 800; min-width: 104px; text-align: center; }
+    .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; color: var(--text-2); }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot-ok { background: #10b981; }
+    .dot-warn { background: #f59e0b; }
+    .dot-danger { background: #ef4444; }
+    .hol-tag { background: #e0f2fe; color: #0369a1; font-size: 10px; font-weight: 700; padding: 1px 4px; border-radius: 4px; }
+
+    .weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr); background: var(--subtle);
+      border-bottom: 1px solid var(--border); text-align: center; font-size: 12px; font-weight: 600;
+      color: var(--text-2); padding: 8px 0;
+    }
+    .weekdays .sat { color: var(--primary); }
+    .weekdays .sun { color: var(--danger); }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+    .cal-cell {
+      min-height: 94px; padding: 6px; border-right: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9;
+      display: flex; flex-direction: column; justify-content: space-between; cursor: pointer;
+      background: #fff; transition: background 0.12s;
+    }
+    .cal-cell:hover { background: #f8fafc; }
+    .cal-cell.other { background: #f8fafc; color: var(--muted); }
+    .cal-cell.selected { box-shadow: inset 0 0 0 2px var(--primary); }
+    .cal-cell.win-hl { box-shadow: inset 0 0 0 2px var(--primary); background: var(--primary-soft); }
+    .cal-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .day-num { font-size: 13px; font-weight: 700; }
+    .day-num.is-today {
+      background: var(--primary); color: #fff; width: 22px; height: 22px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
+    }
+    .cal-pills { margin-top: 4px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    .shift-pill {
+      font-size: 11px; line-height: 1.25; padding: 2px 5px; border-radius: 5px;
+      color: #fff; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cal-bot { margin-top: 3px; text-align: right; font-size: 11px; font-weight: 700; color: var(--text-2); }
+    .cal-bot.over { color: var(--danger); }
+
+    /* SVG 趋势图 */
+    .chart-wrap { position: relative; width: 100%; overflow-x: auto; }
+    .chart-box { min-width: 520px; height: 210px; position: relative; }
+    .chart-tip {
+      position: absolute; z-index: 20; background: rgba(15, 23, 42, 0.94); color: #fff;
+      font-size: 12px; padding: 8px 11px; border-radius: 10px; pointer-events: none;
+      box-shadow: var(--shadow-md); white-space: nowrap;
+    }
+
+    /* 列表卡片 */
+    .shift-card {
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px;
+      background: #f8fafc; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    }
+    .win-row {
+      padding: 8px 11px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 12px; cursor: pointer; display: flex; align-items: center;
+      justify-content: space-between; gap: 8px; background: #fff; transition: border-color 0.12s;
+    }
+    .win-row:hover, .win-row.locked { border-color: var(--primary); background: var(--primary-soft); }
+    .win-row.warn { background: var(--warn-soft); border-color: #fde68a; color: #92400e; }
+    .win-row.violation { background: var(--danger-soft); border-color: #fecaca; color: #991b1b; }
+
+    /* 子标签 */
+    .sub-tabs { display: grid; grid-template-columns: repeat(2, 1fr); background: var(--subtle); border-bottom: 1px solid var(--border); }
+    .sub-tab { padding: 10px; font-size: 13px; font-weight: 600; color: var(--text-2); border-bottom: 2px solid transparent; }
+    .sub-tab.active { background: #fff; color: var(--primary); border-bottom-color: var(--primary); }
+
+    /* 兼职管理行 */
+    .job-card { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: #f8fafc; font-size: 12px; }
+    .job-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .job-meta { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    /* 分段切换 */
+    .seg-control {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      background: var(--subtle); padding: 4px; border-radius: 10px; margin-bottom: 12px;
+    }
+    .seg-btn {
+      padding: 7px 10px; border-radius: 7px; font-size: 12px; font-weight: 700;
+      color: var(--text-2); transition: all 0.15s;
+    }
+    .seg-btn.active { background: #fff; color: var(--primary); box-shadow: var(--shadow-sm); }
+
+    /* 表单 */
+    .fg { margin-bottom: 10px; }
+    .fl { display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 4px; }
+    .fhint { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+    .input, .select {
+      width: 100%; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px;
+      font-size: 13px; background: #fff; outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+    .input-group { display: flex; gap: 6px; align-items: center; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); cursor: pointer; }
+    .chk input { width: 15px; height: 15px; accent-color: var(--primary); }
+    .input-err { border-color: var(--danger) !important; animation: shake 0.3s ease; }
+    .err-msg { color: var(--danger); font-size: 11px; font-weight: 600; margin-top: 4px; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25%, 75% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+    }
+
+    /* 工资视图 */
+    .pay-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 720px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { background: var(--subtle); font-size: 12px; font-weight: 700; color: var(--text-2); white-space: nowrap; }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tbody tr:hover { background: #f8fafc; }
+    tfoot td { background: #f1f5f9; font-weight: 800; border-top: 2px solid var(--border-strong); }
+
+    /* 模态框 */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      background: #fff; border-radius: 16px; width: 100%; max-width: 480px;
+      box-shadow: var(--shadow-lg); overflow: hidden; max-height: 92vh;
+      display: flex; flex-direction: column; animation: pop 0.18s ease-out;
+    }
+    .modal.modal-lg { max-width: 660px; }
+    @keyframes pop { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .modal-hd { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .modal-bd { padding: 18px; overflow-y: auto; }
+    .modal-ft { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; background: #f8fafc; }
+
+    .preview-box {
+      background: var(--primary-soft); border: 1px solid #bfdbfe; border-radius: 10px;
+      padding: 10px 12px; font-size: 12px; color: #1e40af; margin-top: 8px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
+    }
+
+    /* 云配置与同步比对专用样式 */
+    .help-box {
+      border: 1px solid var(--border); border-radius: 10px; background: #f8fafc;
+      padding: 8px 12px; margin-top: 10px; font-size: 12px;
+    }
+    .help-box summary {
+      cursor: pointer; font-weight: 700; color: var(--primary); list-style: none;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .help-box summary::-webkit-details-marker { display: none; }
+    .code-box {
+      margin-top: 8px; background: #0f172a; color: #e2e8f0; padding: 10px 12px;
+      border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px; line-height: 1.45; overflow-x: auto; white-space: pre;
+      max-height: 210px;
+    }
+    .diag-box {
+      margin-top: 10px; padding: 9px 12px; border-radius: 10px; font-size: 12px; line-height: 1.5;
+    }
+    .diag-box.ok { background: var(--ok-soft); border: 1px solid #a7f3d0; color: #065f46; }
+    .diag-box.warn { background: var(--warn-soft); border: 1px solid #fde68a; color: #92400e; }
+    .diag-box.err { background: var(--danger-soft); border: 1px solid #fecaca; color: #991b1b; }
+
+    .sync-compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .sync-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: #f8fafc;
+    }
+    .sync-card.local { border-color: #bfdbfe; background: #eff6ff; }
+    .sync-card.cloud { border-color: #bae6fd; background: #f0f9ff; }
+    .sync-card-title { font-size: 13px; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+    .sync-stat { font-size: 12px; color: var(--text-2); display: flex; justify-content: space-between; padding: 2px 0; }
+    .diff-section { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: #fff; }
+    .diff-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .diff-item {
+      font-size: 12px; padding: 6px 9px; border-radius: 8px; display: flex;
+      align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .diff-item.local-only { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .diff-item.cloud-only { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+    .diff-item.modified { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+
+    /* Toast */
+    .toasts { position: fixed; bottom: 20px; right: 20px; z-index: 80; display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: 380px; }
+    .toast { background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: var(--shadow-md); transition: opacity 0.2s; }
+    .toast.ok { background: var(--ok); }
+    .toast.err { background: var(--danger); }
+    .toast.warn { background: var(--warn); }
+
+    @media (max-width: 1024px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .kpi-grid, .pay-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .kpi-grid, .pay-kpi-grid, .row-2, .sync-compare-grid { grid-template-columns: 1fr; }
+      .cal-cell { min-height: 74px; padding: 4px; }
+      .toolbar-sep { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 初始化异常自愈横幅 -->
+  <div id="fatalBanner" class="fatal-banner hidden">
+    <span id="fatalMsg">初始化遇到异常。</span>
+    <button type="button" id="fatalResetBtn" class="btn btn-danger btn-sm">一键重置修复</button>
+  </div>
+
+  <!-- 顶部栏 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">28h</div>
+        <div>
+          <div class="brand-title">留学生排班 · 7天工时核查 &amp; 工资核算器</div>
+          <div class="brand-sub">任意连续7天 ≤ 28h · 假期单日 ≤ 8h · 坚果云/Gist 多设备云同步</div>
+        </div>
+      </div>
+
+      <nav class="main-tabs">
+        <button type="button" class="main-tab-btn active" data-view="schedule">📅 排班与7天工时</button>
+        <button type="button" class="main-tab-btn" data-view="payroll">💰 工资核算与交通费</button>
+      </nav>
+
+      <div class="toolbar">
+        <!-- 云同步工具栏 -->
+        <button type="button" id="cloudConfigBtn" class="btn btn-outline" title="配置坚果云 WebDAV 或 GitHub Gist">
+          <span id="cloudStatusDot" class="status-dot off"></span>☁️ 云配置
+        </button>
+        <button type="button" id="cloudSyncBtn" class="btn btn-sky" title="拉取云端并与本地数据比对，不一致时手动选择版本">
+          🔄 数据同步
+        </button>
+        <button type="button" id="cloudUploadBtn" class="btn btn-dark" title="无视云端比对，直接将当前本地数据上传覆盖云端">
+          ⬆️ 上传云端
+          <span id="cloudDirtyDot" class="dirty-dot hidden" title="本地有未上传的修改"></span>
+        </button>
+
+        <span class="toolbar-sep"></span>
+
+        <!-- 本地导入导出 -->
+        <button type="button" id="exportJsonBtn" class="btn btn-outline">↓ JSON备份</button>
+        <label class="btn btn-outline" style="cursor:pointer;">
+          ↑ 导入JSON
+          <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+        </label>
+        <button type="button" id="exportCsvBtn" class="btn btn-outline">📊 导出CSV</button>
+        <button type="button" id="resetDemoBtn" class="btn btn-danger-soft">↺ 重置示例</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 顶部 4 KPI 卡片 -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span>本月总工时</span>
+          <span id="kpiMonthTag" class="pill pill-gray">2026-12</span>
+        </div>
+        <div class="kpi-val-row">
+          <span class="kpi-val" id="kpiMonthHours">0h</span>
+          <span class="kpi-sub" id="kpiMonthShifts">0 班次</span>
+        </div>
+        <div class="kpi-sub" id="kpiMonthNight">含深夜时段 0h</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span>本月最高连续7天</span>
+          <span id="kpiMax7Pill" class="pill pill-ok">安全</span>
+        </div>
+        <div class="kpi-val-row">
+          <span class="kpi-val" id="kpiMax7Hours">0h</span>
+          <span class="kpi-sub" id="kpiMaxDaily">最高单日 0h</span>
+        </div>
+        <div class="kpi-sub" id="kpiComplianceText">本月全部窗口合规</div>
+      </div>
+
+      <div class="kpi-card accent">
+        <div class="kpi-head">
+          <span>本月预计总收入 (含交通费)</span>
+          <span class="pill pill-sky">实时联动</span>
+        </div>
+        <div class="kpi-val-row">
+          <span class="kpi-val money" id="kpiMonthIncome">¥0</span>
+        </div>
+        <div class="kpi-sub" id="kpiMonthIncomeBreak">工资 ¥0 + 交通费 ¥0</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-head"><span>合规规则快捷设置</span></div>
+        <div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
+          <label class="chk">
+            <input type="checkbox" id="toggleHolidayRule" />
+            <span>启用学校正式假期规则 (8h/天, 40h/7天)</span>
+          </label>
+          <div style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-2);">
+            <span>平时预警阈值：</span>
+            <input type="number" id="warningThresholdInput" min="1" max="28" step="0.5" class="input" style="width:68px; padding:3px 6px; text-align:center;" />
+            <span>小时</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 超标警报条 -->
+    <section id="alertBar" class="alert-bar hidden">
+      <div class="alert-title">
+        <span>⚠️ 检测到工时超标警报（点击条目定位到日历）</span>
+        <span id="alertCount"></span>
+      </div>
+      <div id="alertChips" class="alert-chips"></div>
+    </section>
+
+    <!-- 视图 1：排班与7天工时 -->
+    <div id="view-schedule" class="grid-2">
+      <div class="stack">
+        <!-- 月历卡片 -->
+        <section class="card">
+          <div class="card-hd">
+            <div class="cal-nav">
+              <button type="button" id="prevMonthBtn" class="btn btn-outline btn-sm">&lt;</button>
+              <div class="cal-month" id="calMonthTitle">2026年12月</div>
+              <button type="button" id="nextMonthBtn" class="btn btn-outline btn-sm">&gt;</button>
+              <button type="button" id="gotoSampleMonthBtn" class="btn btn-outline btn-sm">回到示例月</button>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><span class="dot dot-ok"></span>安全</span>
+              <span class="legend-item"><span class="dot dot-warn"></span>预警</span>
+              <span class="legend-item"><span class="dot dot-danger"></span>超标</span>
+              <span class="legend-item"><span class="hol-tag">假</span>正式假期</span>
+            </div>
+          </div>
+          <div class="weekdays">
+            <div>周一</div><div>周二</div><div>周三</div><div>周四</div><div>周五</div>
+            <div class="sat">周六</div><div class="sun">周日</div>
+          </div>
+          <div id="calendarGrid" class="cal-grid"></div>
+        </section>
+
+        <!-- 近7天滚动工时趋势图 -->
+        <section class="card">
+          <div class="card-hd">
+            <div>
+              <div class="card-title">近7天滚动工时趋势图</div>
+              <div style="font-size:12px; color:var(--text-2);">每根柱子代表以该日为终点的连续7天 [D-6 ~ D] 累计工时</div>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><span style="width:14px;height:2px;background:#ef4444;display:inline-block;"></span>28h 平时红线</span>
+              <span id="legend40" class="legend-item"><span style="width:14px;height:2px;background:#0284c7;display:inline-block;"></span>40h 假期参考</span>
+            </div>
+          </div>
+          <div class="card-bd">
+            <div class="chart-wrap">
+              <div id="trendChart" class="chart-box"></div>
+              <div id="chartTip" class="chart-tip hidden"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <!-- 选中日期详情 -->
+        <section class="card">
+          <div class="card-hd">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="card-title" id="detailDateTitle">2026-12-20</span>
+                <span id="detailHolPill" class="pill pill-sky hidden">假</span>
+              </div>
+              <div style="font-size:12px; color:var(--text-2);" id="detailDaySum">当日总计 0h</div>
+            </div>
+            <button type="button" id="openAddShiftBtn" class="btn btn-primary btn-sm">+ 添加排班</button>
+          </div>
+          <div class="card-bd stack" style="gap:14px;">
+            <div>
+              <div style="font-size:12px; font-weight:700; color:var(--text-2); margin-bottom:8px;">当日排班记录</div>
+              <div id="detailShiftList" class="stack" style="gap:8px;"></div>
+            </div>
+            <div style="border-top:1px solid var(--border); padding-top:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-size:12px; font-weight:700; color:var(--text-2);">包含此日的 7 个连续7天窗口</span>
+                <span style="font-size:11px; color:var(--primary);">悬停/点击高亮日历</span>
+              </div>
+              <div id="detailWindowList" class="stack" style="gap:6px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 兼职与假期管理 -->
+        <section class="card">
+          <div class="sub-tabs">
+            <button type="button" class="sub-tab active" data-subtab="jobs">💼 兼职与交通费管理</button>
+            <button type="button" class="sub-tab" data-subtab="holidays">🏖️ 假期区间设置</button>
+          </div>
+
+          <div id="subtab-jobs" class="card-bd stack" style="gap:12px;">
+            <div id="jobsList" class="stack" style="gap:8px;"></div>
+            <div style="border-top:1px solid var(--border); padding-top:12px; display:flex; justify-content:flex-end;">
+              <button type="button" id="openAddJobBtn" class="btn btn-dark btn-sm">+ 添加兼职</button>
+            </div>
+          </div>
+
+          <div id="subtab-holidays" class="card-bd stack hidden" style="gap:12px;">
+            <div style="font-size:12px; color:var(--text-2);">
+              设置学校学则正式规定的长期假期。假期内单日上限 8h，全假期7天窗口按 40h 参考；跨边界窗口严格按 28h 核查。
+            </div>
+            <div id="holidaysList" class="stack" style="gap:8px;"></div>
+            <form id="addHolidayForm" style="border-top:1px solid var(--border); padding-top:12px;">
+              <div style="font-size:12px; font-weight:700; margin-bottom:8px;">+ 新增假期区间</div>
+              <div class="fg"><input type="text" id="holNameInput" class="input" placeholder="标签（如 春期休業）" required /></div>
+              <div class="row-2 fg">
+                <div><label class="fl">开始日期</label><input type="date" id="holStartInput" class="input" required /></div>
+                <div><label class="fl">结束日期</label><input type="date" id="holEndInput" class="input" required /></div>
+              </div>
+              <button type="submit" class="btn btn-sky" style="width:100%;">添加假期区间</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- 视图 2：工资核算与交通费 -->
+    <div id="view-payroll" class="stack hidden">
+      <section class="card">
+        <div class="card-bd" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <span style="font-size:12px; font-weight:700; color:var(--text-2);">结算周期：</span>
+            <input type="date" id="payStartInput" class="input" style="width:auto;" />
+            <span style="color:var(--muted);">至</span>
+            <input type="date" id="payEndInput" class="input" style="width:auto;" />
+            <button type="button" class="btn btn-outline btn-xs pay-preset" data-preset="month">本月 1日~末日</button>
+            <button type="button" class="btn btn-outline btn-xs pay-preset" data-preset="c20">20日締め</button>
+            <button type="button" class="btn btn-outline btn-xs pay-preset" data-preset="c15">15日締め</button>
+          </div>
+          <button type="button" id="exportPayrollCsvBtn" class="btn btn-primary btn-sm">导出工资明细 CSV</button>
+        </div>
+      </section>
+
+      <section class="pay-kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-head">基本工资</div>
+          <div class="kpi-val-row"><span class="kpi-val" id="payKpiBase">¥0</span></div>
+          <div class="kpi-sub" id="payKpiHoursSub">总工时 0h</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-head">深夜补贴 (+25%)</div>
+          <div class="kpi-val-row"><span class="kpi-val" style="color:var(--purple);" id="payKpiNight">¥0</span></div>
+          <div class="kpi-sub" id="payKpiNightSub">深夜 0h</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-head">交通费合计</div>
+          <div class="kpi-val-row"><span class="kpi-val" style="color:var(--ok);" id="payKpiTransit">¥0</span></div>
+          <div class="kpi-sub">同兼职同日自动去重</div>
+        </div>
+        <div class="kpi-card accent">
+          <div class="kpi-head">预计到手总额 (税前)</div>
+          <div class="kpi-val-row"><span class="kpi-val money" id="payKpiTotal">¥0</span></div>
+          <div class="kpi-sub">含基本工资 + 深夜 + 交通费</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd"><div class="card-title">分兼职汇总明细</div></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>兼职名称</th><th class="num">班次数</th><th class="num">出勤天数</th>
+                <th class="num">常规工时</th><th class="num">深夜工时</th><th class="num">基本工资</th>
+                <th class="num">深夜补贴</th><th>交通费规则</th><th class="num">交通费</th><th class="num">小计</th>
+              </tr>
+            </thead>
+            <tbody id="payJobBody"></tbody>
+            <tfoot id="payJobFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd">
+          <div class="card-title">排班逐日薪资流水</div>
+          <span id="payLedgerCount" class="pill pill-gray">0 条</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>日期</th><th>兼职</th><th>时段 / 模式</th><th class="num">净工时</th>
+                <th class="num">深夜工时</th><th class="num">工资</th><th class="num">当日交通费</th><th>备注</th>
+              </tr>
+            </thead>
+            <tbody id="payLedgerBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 添加 / 编辑排班 模态框 -->
+  <div id="shiftModal" class="modal-bg hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-hd">
+        <h3 style="font-size:16px; font-weight:700;" id="shiftModalTitle">添加排班</h3>
+        <button type="button" data-close="shiftModal" style="font-size:20px; color:var(--muted); padding:2px 6px;">×</button>
+      </div>
+      <form id="shiftForm" novalidate>
+        <div class="modal-bd">
+          <input type="hidden" id="shiftEditId" />
+          <input type="hidden" id="shiftModeInput" value="time" />
+
+          <div class="seg-control" id="shiftModeToggle">
+            <button type="button" class="seg-btn active" data-mode="time">⏰ 按起止时间</button>
+            <button type="button" class="seg-btn" data-mode="hours">⏱️ 直接输入时长</button>
+          </div>
+
+          <div class="row-2 fg">
+            <div><label class="fl">兼职店铺</label><select id="shiftJobSelect" class="select" required></select></div>
+            <div><label class="fl">日期</label><input type="date" id="shiftDateInput" class="input" required /></div>
+          </div>
+
+          <div id="shiftTimeFields">
+            <div class="row-2 fg">
+              <div><label class="fl">开始时间</label><input type="time" id="shiftStartInput" class="input" /></div>
+              <div><label class="fl">结束时间 (≤开始视为跨午夜)</label><input type="time" id="shiftEndInput" class="input" /></div>
+            </div>
+            <div class="fg">
+              <label class="fl">休息时间 (分钟)</label>
+              <input type="number" id="shiftBreakInput" class="input" min="0" step="5" value="0" />
+            </div>
+          </div>
+
+          <div id="shiftHoursFields" class="hidden">
+            <div class="row-2 fg">
+              <div>
+                <label class="fl">工作总时长 (小时，如 5.25)</label>
+                <input type="number" id="shiftHoursInput" class="input" min="0.01" max="24" step="0.05" placeholder="如 5.25 或 3" />
+              </div>
+              <div>
+                <label class="fl">其中深夜时段 (小时，可选)</label>
+                <input type="number" id="shiftManualNightInput" class="input" min="0" max="24" step="0.05" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <div class="row-2 fg">
+            <div><label class="fl">单日交通费覆盖 (留空=默认)</label><input type="number" id="shiftTransitOverride" class="input" min="0" placeholder="如 500" /></div>
+            <div><label class="fl">备注 (可选)</label><input type="text" id="shiftNoteInput" class="input" placeholder="如 闭店作业、早班" /></div>
+          </div>
+
+          <div class="preview-box" id="shiftPreviewBox">
+            <span>预计工时：<strong>0h</strong></span>
+            <span>深夜：<strong>0h</strong></span>
+            <span>工资：<strong>¥0</strong></span>
+          </div>
+        </div>
+        <div class="modal-ft">
+          <button type="button" class="btn btn-outline" data-close="shiftModal">取消</button>
+          <button type="submit" class="btn btn-primary">保存排班</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 新增兼职 模态框 -->
+  <div id="addJobModal" class="modal-bg hidden" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-hd">
+        <h3 style="font-size:16px; font-weight:700;">+ 新增兼职</h3>
+        <button type="button" data-close="addJobModal" style="font-size:20px; color:var(--muted); padding:2px 6px;">×</button>
+      </div>
+      <form id="addJobForm" novalidate>
+        <div class="modal-bd">
+          <div class="fg">
+            <label class="fl">店名 *</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="text" id="newJobName" class="input" placeholder="如 7-11便利店" />
+              <input type="color" id="newJobColor" value="#10b981" style="width:42px; height:36px; padding:2px; border:1px solid var(--border-strong); border-radius:8px; cursor:pointer; flex-shrink:0;" />
+            </div>
+            <div id="newJobNameErr" class="err-msg hidden">请输入兼职店名后再添加</div>
+          </div>
+          <div class="row-2 fg">
+            <div><label class="fl">基本时薪 (JPY/h)</label><input type="number" id="newJobWage" class="input" value="1150" min="0" /></div>
+            <div>
+              <label class="fl">交通费方式</label>
+              <select id="newJobTransitMode" class="select">
+                <option value="daily">按出勤日发放</option>
+                <option value="monthly">按月固定</option>
+                <option value="none">无</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-2 fg" id="newJobTransitFields">
+            <div><label class="fl" id="newJobTransitLabel">单日交通费 (JPY)</label><input type="number" id="newJobTransitAmount" class="input" value="500" min="0" /></div>
+            <div id="newJobCapWrap"><label class="fl">月上限 (0=无上限)</label><input type="number" id="newJobTransitCap" class="input" value="10000" min="0" /></div>
+          </div>
+          <label class="chk"><input type="checkbox" id="newJobNightBonus" checked /><span>深夜 22:00-05:00 (+25%)</span></label>
+        </div>
+        <div class="modal-ft">
+          <button type="button" class="btn btn-outline" data-close="addJobModal">取消</button>
+          <button type="submit" class="btn btn-dark">添加兼职</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 云备份与多设备同步设置 模态框 -->
+  <div id="cloudConfigModal" class="modal-bg hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+      <div class="modal-hd">
+        <h3 style="font-size:16px; font-weight:700;">☁️ 云备份与多设备同步设置</h3>
+        <button type="button" data-close="cloudConfigModal" style="font-size:20px; color:var(--muted); padding:2px 6px;">×</button>
+      </div>
+      <div class="modal-bd">
+        <div class="seg-control" id="cloudProviderToggle">
+          <button type="button" class="seg-btn active" data-provider="webdav">🥜 坚果云 WebDAV (默认)</button>
+          <button type="button" class="seg-btn" data-provider="gist">🐙 GitHub Gist (免 CORS 代理直连)</button>
+        </div>
+
+        <!-- Tab 1: 坚果云 WebDAV -->
+        <div id="cloudTabWebdav">
+          <div class="fg">
+            <label class="fl">服务器地址</label>
+            <input type="url" id="davUrlInput" class="input" placeholder="https://dav.jianguoyun.com/dav/" />
+          </div>
+          <div class="row-2 fg">
+            <div>
+              <label class="fl">坚果云账号 (邮箱)</label>
+              <input type="text" id="davUserInput" class="input" autocomplete="off" placeholder="your-email@example.com" />
+            </div>
+            <div>
+              <label class="fl">应用密码</label>
+              <div class="input-group">
+                <input type="password" id="davPassInput" class="input" autocomplete="new-password" placeholder="第三方应用管理生成的应用密码" />
+                <button type="button" class="btn btn-outline btn-sm" id="toggleDavPassBtn">显示</button>
+              </div>
+            </div>
+          </div>
+          <div class="fg">
+            <label class="fl">云端文件路径</label>
+            <input type="text" id="davPathInput" class="input" placeholder="ShiftTracker/shift_data.json" />
+            <div class="fhint">坚果云不允许直接将文件放在根目录，需放在文件夹内；首次上传会自动通过 MKCOL 创建目录，也可改为 <code>我的坚果云/shift_data.json</code>。</div>
+          </div>
+          <div class="fg">
+            <label class="fl">CORS 跨域代理前缀 (浏览器直连必看 / 选填)</label>
+            <input type="url" id="davProxyInput" class="input" placeholder="例如 https://your-worker.workers.dev/?url=" />
+            <div class="fhint">所有凭据仅保存在本机浏览器独立存储键中，绝不会写入 JSON 备份或上传至云端。</div>
+          </div>
+
+          <details class="help-box">
+            <summary>
+              <span>❓ 为什么网页直连坚果云会触发 CORS 跨域拦截？点击查看免费零维护 Cloudflare Worker 中转脚本</span>
+              <span>▼</span>
+            </summary>
+            <div style="margin-top:8px; color:var(--text-2); line-height:1.5;">
+              由于坚果云 WebDAV 服务器未返回 <code>Access-Control-Allow-Origin</code> 响应头，现代浏览器打开本地 HTML 直接请求时会被安全策略拦截。在免费 Cloudflare Worker 中粘贴下方约 25 行脚本部署后，将 Worker 地址填入上方「CORS 跨域代理前缀」（如 <code>https://xxx.workers.dev/?url=</code>）即可永久免费、多设备稳定同步：
+            </div>
+            <div style="display:flex; justify-content:flex-end; margin-top:6px;">
+              <button type="button" id="copyWorkerCodeBtn" class="btn btn-primary btn-xs">📋 复制代理代码</button>
+            </div>
+            <pre class="code-box" id="workerCodePre"></pre>
+          </details>
+        </div>
+
+        <!-- Tab 2: GitHub Gist -->
+        <div id="cloudTabGist" class="hidden">
+          <div class="fg">
+            <label class="fl">GitHub Token (仅需勾选 <code>gist</code> 权限)</label>
+            <div class="input-group">
+              <input type="password" id="gistTokenInput" class="input" autocomplete="new-password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
+              <button type="button" class="btn btn-outline btn-sm" id="toggleGistTokenBtn">显示</button>
+            </div>
+            <div class="fhint">GitHub API 原生支持浏览器 CORS 跨域直连，无需任何代理服务器，手机与电脑直接打开 HTML 即可同步。</div>
+          </div>
+          <div class="row-2 fg">
+            <div>
+              <label class="fl">Gist ID (留空则首次上传自动创建)</label>
+              <input type="text" id="gistIdInput" class="input" placeholder="例如 a1b2c3d4e5f6..." />
+            </div>
+            <div>
+              <label class="fl">文件名</label>
+              <input type="text" id="gistFileInput" class="input" placeholder="shift_data.json" />
+            </div>
+          </div>
+        </div>
+
+        <div id="cloudDiagBox" class="diag-box hidden"></div>
+      </div>
+      <div class="modal-ft" style="justify-content:space-between;">
+        <button type="button" id="clearCloudCfgBtn" class="btn btn-danger-soft">清除配置</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="testCloudBtn" class="btn btn-outline">🔌 测试连接</button>
+          <button type="button" id="saveCloudCfgBtn" class="btn btn-primary">💾 保存配置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 数据同步比对 & 手动选择版本 模态框 -->
+  <div id="syncDiffModal" class="modal-bg hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+      <div class="modal-hd">
+        <h3 style="font-size:16px; font-weight:700;" id="syncModalTitle">🔄 数据同步比对</h3>
+        <button type="button" data-close="syncDiffModal" style="font-size:20px; color:var(--muted); padding:2px 6px;">×</button>
+      </div>
+      <div class="modal-bd" id="syncModalBody"></div>
+      <div class="modal-ft" id="syncModalFooter"></div>
+    </div>
+  </div>
+
+  <!-- 确认对话框 -->
+  <div id="confirmModal" class="modal-bg hidden" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width:360px;">
+      <div class="modal-hd"><h3 style="font-size:15px; font-weight:700;" id="confirmTitle">确认操作</h3></div>
+      <div class="modal-bd" style="font-size:13px; color:var(--text-2);" id="confirmMsg"></div>
+      <div class="modal-ft">
+        <button type="button" class="btn btn-outline" data-close="confirmModal">取消</button>
+        <button type="button" id="confirmOkBtn" class="btn btn-danger">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toasts"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'shift_tracker_v4';
+      const CLOUD_CFG_KEY = 'shift_tracker_cloud_cfg_v1';
+      const TODAY_STR = '2026-12-23';
+      const memStore = {};
+
+      const WORKER_PROXY_SCRIPT = `export default {
+  async fetch(request) {
+    const cors = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, PUT, PROPFIND, MKCOL, OPTIONS',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type, Depth',
+      'Access-Control-Max-Age': '86400'
+    };
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const target = new URL(request.url).searchParams.get('url');
+    if (!target || !target.startsWith('https://dav.jianguoyun.com/')) {
+      return new Response('Invalid target', { status: 400, headers: cors });
+    }
+    const headers = new Headers();
+    for (const k of ['authorization', 'content-type', 'depth']) {
+      if (request.headers.has(k)) headers.set(k, request.headers.get(k));
+    }
+    const upstream = await fetch(target, {
+      method: request.method,
+      headers,
+      body: ['GET', 'HEAD', 'OPTIONS'].includes(request.method) ? undefined : request.body
+    });
+    const resHeaders = new Headers(upstream.headers);
+    Object.entries(cors).forEach(([k, v]) => resHeaders.set(k, v));
+    return new Response(upstream.body, { status: upstream.status, headers: resHeaders });
+  }
+};`;
+
+      /* ---------------- 空安全 DOM 与存储工具 ---------------- */
+      const $ = (id) => document.getElementById(id);
+      const on = (elOrId, evt, fn) => {
+        const el = typeof elOrId === 'string' ? $(elOrId) : elOrId;
+        if (el && el.addEventListener) el.addEventListener(evt, fn);
+      };
+
+      const safeStorage = {
+        get(k) {
+          try { return window.localStorage.getItem(k); } catch { return memStore[k] ?? null; }
+        },
+        set(k, v) {
+          memStore[k] = v;
+          try { window.localStorage.setItem(k, v); } catch { /* file:// 降级内存 */ }
+        },
+        remove(k) {
+          delete memStore[k];
+          try { window.localStorage.removeItem(k); } catch { /* ignore */ }
+        }
+      };
+
+      /* ---------------- 基础工具 ---------------- */
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const fmtDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      const fmtDateTime = (iso) => {
+        if (!iso) return '未知时间';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return String(iso);
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+      };
+      const parseDate = (str) => { const [y, m, d] = String(str).split('-').map(Number); return new Date(y, m - 1, d); };
+      const addDays = (str, delta) => { const d = parseDate(str); d.setDate(d.getDate() + delta); return fmtDate(d); };
+      const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+      const fmtH = (n) => `${r2(n)}h`;
+      const fmtJPY = (n) => '¥' + Math.round(Number(n) || 0).toLocaleString('ja-JP');
+      const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      const monthRange = (y, m) => ({ start: `${y}-${pad2(m + 1)}-01`, end: `${y}-${pad2(m + 1)}-${pad2(new Date(y, m + 1, 0).getDate())}` });
+      const shortName = (n) => n && n.includes('ほりまる') ? 'ほりまる' : (String(n || '').length > 5 ? n.slice(0, 5) : n);
+      const isValidTime = (t) => /^\d{1,2}:\d{2}$/.test(String(t || '').trim());
+      const normTime = (t) => {
+        const [h, m] = String(t).trim().split(':').map(Number);
+        return `${pad2(h)}:${pad2(m)}`;
+      };
+      const utf8BasicAuth = (user, pass) => 'Basic ' + btoa(unescape(encodeURIComponent(`${user}:${pass}`)));
+
+      function copyText(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+        return ok;
+      }
+
+      /* ---------------- 工时与深夜计算 ---------------- */
+      function overlap(a1, a2, b1, b2) { return Math.max(0, Math.min(a2, b2) - Math.max(a1, b1)); }
+
+      function calcTimeBreakdown(start, end, breakMin) {
+        if (!isValidTime(start) || !isValidTime(end)) return { total: 0, day: 0, night: 0 };
+        const [sh, sm] = start.split(':').map(Number);
+        const [eh, em] = end.split(':').map(Number);
+        let s = sh * 60 + sm, e = eh * 60 + em;
+        if (e <= s) e += 1440;
+        const rawTotal = e - s;
+        const rawNight = overlap(s, e, 0, 300) + overlap(s, e, 1320, 1740);
+        const rawDay = Math.max(0, rawTotal - rawNight);
+        const brk = Math.max(0, Number(breakMin) || 0);
+        const netDay = Math.max(0, rawDay - brk);
+        const netNight = Math.max(0, rawNight - Math.max(0, brk - rawDay));
+        return { total: r2((netDay + netNight) / 60), day: r2(netDay / 60), night: r2(netNight / 60) };
+      }
+
+      function getShiftBreakdown(shift) {
+        if (!shift) return { total: 0, day: 0, night: 0 };
+        if (shift.mode === 'hours') {
+          const total = r2(Math.max(0, Number(shift.hours) || 0));
+          const night = r2(Math.min(total, Math.max(0, Number(shift.manualNightHours) || 0)));
+          return { total, day: r2(total - night), night };
+        }
+        return calcTimeBreakdown(shift.start, shift.end, shift.breakMin);
+      }
+
+      /* ---------------- 默认示例数据 ---------------- */
+      function getDefaultState() {
+        return {
+          version: 4,
+          updatedAt: new Date().toISOString(),
+          settings: { enableHolidayRule: true, warningThreshold: 24 },
+          jobs: [
+            { id: 'job_hotel', name: '酒店', color: '#3b82f6', hourlyWage: 1200, transportMode: 'daily', transportAmount: 500, transportCap: 15000, nightBonus: true },
+            { id: 'job_horimaru', name: 'ほりまる', color: '#ea580c', hourlyWage: 1150, transportMode: 'daily', transportAmount: 400, transportCap: 10000, nightBonus: true }
+          ],
+          holidays: [
+            { id: 'hol_winter_2026', name: '冬期休業', start: '2026-12-24', end: '2027-01-05' }
+          ],
+          shifts: [
+            { id: 's1', date: '2026-12-19', jobId: 'job_hotel', mode: 'hours', hours: 4, start: '', end: '', breakMin: 0, manualNightHours: 0, transportOverride: null, note: '' },
+            { id: 's2', date: '2026-12-20', jobId: 'job_hotel', mode: 'hours', hours: 5.25, start: '', end: '', breakMin: 0, manualNightHours: 0, transportOverride: null, note: '' },
+            { id: 's3', date: '2026-12-22', jobId: 'job_horimaru', mode: 'hours', hours: 3, start: '', end: '', breakMin: 0, manualNightHours: 0, transportOverride: null, note: '' },
+            { id: 's4', date: '2026-12-24', jobId: 'job_horimaru', mode: 'time', hours: null, start: '19:00', end: '22:30', breakMin: 0, manualNightHours: 0, transportOverride: null, note: '闭店作业' },
+            { id: 's5', date: '2026-12-25', jobId: 'job_hotel', mode: 'hours', hours: 4, start: '', end: '', breakMin: 0, manualNightHours: 0, transportOverride: null, note: '' },
+            { id: 's6', date: '2026-12-25', jobId: 'job_horimaru', mode: 'time', hours: null, start: '18:00', end: '21:00', breakMin: 0, manualNightHours: 0, transportOverride: null, note: '' },
+            { id: 's7', date: '2026-12-26', jobId: 'job_hotel', mode: 'hours', hours: 4, start: '', end: '', breakMin: 0, manualNightHours: 0, transportOverride: null, note: '早班' },
+            { id: 's8', date: '2026-12-26', jobId: 'job_horimaru', mode: 'time', hours: null, start: '19:00', end: '22:30', breakMin: 0, manualNightHours: 0, transportOverride: null, note: '闭店作业' },
+            { id: 's9', date: '2026-12-27', jobId: 'job_hotel', mode: 'hours', hours: 4, start: '', end: '', breakMin: 0, manualNightHours: 0, transportOverride: null, note: '' }
+          ]
+        };
+      }
+
+      function getDefaultCloudCfg() {
+        return {
+          provider: 'webdav',
+          webdav: {
+            url: 'https://dav.jianguoyun.com/dav/',
+            user: '',
+            pass: '',
+            path: 'ShiftTracker/shift_data.json',
+            proxy: ''
+          },
+          gist: {
+            token: '',
+            gistId: '',
+            filename: 'shift_data.json'
+          },
+          lastSyncedAt: null
+        };
+      }
+
+      /* ---------------- 全兼容旧版 JSON 标准化引擎 ---------------- */
+      function firstPositiveNum(candidates) {
+        for (const v of candidates) {
+          if (v === null || v === undefined || v === '') continue;
+          const n = Number(v);
+          if (Number.isFinite(n) && n > 0) return r2(n);
+        }
+        return null;
+      }
+
+      function normalizeJob(raw, idx) {
+        const j = raw && typeof raw === 'object' ? raw : {};
+        const tmRaw = String(j.transportMode ?? j.transitMode ?? 'none').toLowerCase();
+        const transportMode = (tmRaw === 'daily' || tmRaw === 'per_day') ? 'daily'
+          : (tmRaw === 'monthly' || tmRaw === 'per_month') ? 'monthly' : 'none';
+        const nightRaw = j.nightBonus ?? j.hasNightBonus ?? j.nightShiftBonus;
+        return {
+          id: String(j.id || ('job_' + idx)),
+          name: String(j.name || '未命名兼职'),
+          color: String(j.color || '#3b82f6'),
+          hourlyWage: Math.max(0, Number(j.hourlyWage ?? j.wage ?? j.hourlyRate ?? j.rate ?? 1100) || 0),
+          transportMode,
+          transportAmount: Math.max(0, Number(j.transportAmount ?? j.dailyTransport ?? j.transitAmount ?? 0) || 0),
+          transportCap: Math.max(0, Number(j.transportCap ?? j.monthlyCap ?? j.transitCap ?? 0) || 0),
+          nightBonus: nightRaw !== false
+        };
+      }
+
+      function normalizeShift(raw, idx, fallbackJobId) {
+        const x = raw && typeof raw === 'object' ? raw : {};
+        const rawStart = x.start ?? x.startTime ?? x.from ?? x.begin ?? '';
+        const rawEnd = x.end ?? x.endTime ?? x.to ?? x.finish ?? '';
+        const validStart = isValidTime(rawStart) ? normTime(rawStart) : '';
+        const validEnd = isValidTime(rawEnd) ? normTime(rawEnd) : '';
+        const hasValidTime = !!(validStart && validEnd);
+
+        const breakMin = Math.max(0, Number(x.breakMin ?? x.breakMinutes ?? x.break ?? x.restMin ?? x.rest ?? 0) || 0);
+        const rawHours = firstPositiveNum([x.hours, x.duration, x.durationHours, x.manualHours, x.workHours, x.netHours]);
+        const rawMode = String(x.mode ?? x.inputMode ?? x.type ?? '').toLowerCase().trim();
+        const explicitHoursMode = ['hours', 'duration', 'manual', 'direct'].includes(rawMode);
+
+        const rawOverride = x.transportOverride ?? x.transitOverride ?? x.customTransport ?? x.transportFeeOverride;
+        const transportOverride = (rawOverride === null || rawOverride === undefined || rawOverride === '')
+          ? null : Math.max(0, Number(rawOverride) || 0);
+        const manualNightHours = r2(Math.max(0, Number(x.manualNightHours ?? x.nightHours ?? 0) || 0));
+
+        let mode = 'time';
+        let hours = null;
+        let start = validStart;
+        let end = validEnd;
+
+        if (explicitHoursMode && rawHours !== null) {
+          mode = 'hours'; hours = rawHours; start = ''; end = '';
+        } else if (!hasValidTime && rawHours !== null) {
+          mode = 'hours'; hours = rawHours; start = ''; end = '';
+        } else if (hasValidTime && rawHours !== null) {
+          const timeHours = calcTimeBreakdown(validStart, validEnd, breakMin).total;
+          if (Math.abs(timeHours - rawHours) <= 0.02) {
+            mode = 'time'; hours = null;
+          } else {
+            mode = 'hours'; hours = rawHours; start = ''; end = '';
+          }
+        } else if (hasValidTime) {
+          mode = 'time'; hours = null;
+        } else {
+          mode = 'hours'; hours = rawHours !== null ? rawHours : 4; start = ''; end = '';
+        }
+
+        return {
+          id: String(x.id || ('s_' + idx + '_' + Date.now())),
+          date: String(x.date),
+          jobId: String(x.jobId || fallbackJobId),
+          mode,
+          hours,
+          start,
+          end,
+          breakMin: mode === 'time' ? breakMin : 0,
+          manualNightHours: mode === 'hours' ? manualNightHours : 0,
+          transportOverride,
+          note: String(x.note ?? '')
+        };
+      }
+
+      function normalizeState(raw) {
+        const def = getDefaultState();
+        if (!raw || typeof raw !== 'object') return def;
+        const s = raw.settings || raw.rules || {};
+
+        const jobs = Array.isArray(raw.jobs) && raw.jobs.length > 0
+          ? raw.jobs.map((j, i) => normalizeJob(j, i))
+          : def.jobs.map(j => ({ ...j }));
+
+        const jobIdSet = new Set(jobs.map(j => j.id));
+        const rawHols = raw.holidays ?? raw.vacations ?? raw.breaks;
+        const holidays = Array.isArray(rawHols)
+          ? rawHols.filter(h => h && (h.start ?? h.from) && (h.end ?? h.to)).map((h, i) => ({
+              id: String(h.id || ('hol_' + i)),
+              name: String(h.name || '假期'),
+              start: String(h.start ?? h.from),
+              end: String(h.end ?? h.to)
+            }))
+          : def.holidays.map(h => ({ ...h }));
+
+        const rawShifts = Array.isArray(raw.shifts) ? raw.shifts.filter(x => x && x.date) : def.shifts;
+        const shifts = rawShifts.map((x, i) => {
+          const ns = normalizeShift(x, i, jobs[0].id);
+          if (!jobIdSet.has(ns.jobId)) {
+            jobIdSet.add(ns.jobId);
+            jobs.push({
+              id: ns.jobId,
+              name: String(x.jobName || `导入兼职(${ns.jobId.slice(0, 6)})`),
+              color: '#64748b',
+              hourlyWage: 1100,
+              transportMode: 'none',
+              transportAmount: 0,
+              transportCap: 0,
+              nightBonus: true
+            });
+          }
+          return ns;
+        });
+
+        return {
+          version: 4,
+          updatedAt: raw.updatedAt || new Date().toISOString(),
+          settings: {
+            enableHolidayRule: s.enableHolidayRule !== false,
+            warningThreshold: Math.min(28, Math.max(1, Number(s.warningThreshold) || 24))
+          },
+          jobs,
+          holidays,
+          shifts
+        };
+      }
+
+      function loadState() {
+        try {
+          const str = safeStorage.get(STORAGE_KEY) || safeStorage.get('shift_tracker_v5');
+          if (str) return normalizeState(JSON.parse(str));
+        } catch { /* ignore */ }
+        return getDefaultState();
+      }
+
+      function loadCloudCfg() {
+        const def = getDefaultCloudCfg();
+        try {
+          const str = safeStorage.get(CLOUD_CFG_KEY);
+          if (!str) return def;
+          const p = JSON.parse(str);
+          return {
+            provider: p.provider === 'gist' ? 'gist' : 'webdav',
+            webdav: { ...def.webdav, ...(p.webdav || {}) },
+            gist: { ...def.gist, ...(p.gist || {}) },
+            lastSyncedAt: p.lastSyncedAt || null
+          };
+        } catch { return def; }
+      }
+
+      function saveCloudCfg() {
+        try { safeStorage.set(CLOUD_CFG_KEY, JSON.stringify(cloudCfg)); } catch { /* ignore */ }
+        updateCloudUI();
+      }
+
+      function isCloudConfigured() {
+        if (cloudCfg.provider === 'gist') return !!cloudCfg.gist.token.trim();
+        return !!(cloudCfg.webdav.url.trim() && cloudCfg.webdav.user.trim() && cloudCfg.webdav.pass.trim() && cloudCfg.webdav.path.trim());
+      }
+
+      /* ---------------- 应用状态 ---------------- */
+      let state = loadState();
+      let cloudCfg = loadCloudCfg();
+      let isDirty = false;
+      let isCloudBusy = false;
+      let viewYear = 2026;
+      let viewMonth = 11;
+      let selectedDate = '2026-12-20';
+      let hoverWinDates = null;
+      let lockedWinKey = null;
+      let lockedWinDates = null;
+      let editingJobId = null;
+      let confirmCb = null;
+      let payStart = '2026-12-01';
+      let payEnd = '2026-12-31';
+
+      function saveState(markDirty = true) {
+        if (markDirty) {
+          state.updatedAt = new Date().toISOString();
+          isDirty = true;
+        }
+        try {
+          const clean = buildExportPayload(state);
+          safeStorage.set(STORAGE_KEY, JSON.stringify(clean));
+        } catch { /* ignore */ }
+        updateCloudUI();
+      }
+
+      function buildExportPayload(st) {
+        return {
+          version: 4,
+          updatedAt: st.updatedAt || new Date().toISOString(),
+          settings: { ...st.settings },
+          jobs: st.jobs.map(j => ({ ...j })),
+          holidays: st.holidays.map(h => ({ ...h })),
+          shifts: st.shifts.map(s => ({ ...s }))
+        };
+      }
+
+      function updateCloudUI() {
+        const dot = $('cloudStatusDot');
+        if (dot) dot.className = `status-dot ${isCloudConfigured() ? 'on' : 'off'}`;
+        const dirtyDot = $('cloudDirtyDot');
+        if (dirtyDot) dirtyDot.classList.toggle('hidden', !(isDirty && isCloudConfigured()));
+      }
+
+      function toast(msg, type = 'info') {
+        const box = $('toastBox');
+        if (!box) return;
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 3200);
+      }
+
+      function askConfirm(title, msg, cb) {
+        if ($('confirmTitle')) $('confirmTitle').textContent = title;
+        if ($('confirmMsg')) $('confirmMsg').textContent = msg;
+        confirmCb = cb;
+        if ($('confirmModal')) $('confirmModal').classList.remove('hidden');
+      }
+
+      function closeModal(id) {
+        const el = $(id);
+        if (el) el.classList.add('hidden');
+      }
+
+      /* ---------------- 云同步：WebDAV & GitHub Gist 引擎 ---------------- */
+      function buildDavTargetUrl(cfg, pathOverride = null) {
+        const base = cfg.url.trim().replace(/\/+$/, '') + '/';
+        const rel = (pathOverride !== null ? pathOverride : cfg.path).trim().replace(/^\/+/, '');
+        const encodedRel = rel.split('/').filter(Boolean).map(seg => encodeURIComponent(seg)).join('/');
+        return base + encodedRel;
+      }
+
+      function applyCorsProxy(targetUrl, proxy) {
+        const p = String(proxy || '').trim();
+        if (!p) return targetUrl;
+        if (p.endsWith('=') || p.includes('?url=')) return p + encodeURIComponent(targetUrl);
+        return p.replace(/\/+$/, '') + '/' + targetUrl;
+      }
+
+      async function davFetch(cfg, method, targetUrl, extraHeaders = {}, body = undefined) {
+        const finalUrl = applyCorsProxy(targetUrl, cfg.proxy);
+        const headers = {
+          'Authorization': utf8BasicAuth(cfg.user.trim(), cfg.pass.trim()),
+          ...extraHeaders
+        };
+        const opts = { method, headers, cache: 'no-store' };
+        if (body !== undefined) opts.body = body;
+        try {
+          return await fetch(finalUrl, opts);
+        } catch (err) {
+          const e = new Error('NETWORK_OR_CORS');
+          e.code = 'CORS';
+          e.raw = err;
+          throw e;
+        }
+      }
+
+      async function ensureDavFolders(cfg) {
+        const segs = cfg.path.trim().replace(/^\/+/, '').split('/').filter(Boolean);
+        if (segs.length <= 1) return;
+        let cur = '';
+        for (let i = 0; i < segs.length - 1; i++) {
+          cur = cur ? `${cur}/${segs[i]}` : segs[i];
+          const folderUrl = buildDavTargetUrl(cfg, cur) + '/';
+          const res = await davFetch(cfg, 'MKCOL', folderUrl);
+          // 201 Created, 405 Already Exists, 301/409/200 均视为可继续
+          if (![200, 201, 204, 301, 405, 409].includes(res.status)) {
+            // 不阻断，让后续 PUT 返回明确状态码
+          }
+        }
+      }
+
+      async function cloudDownload(cfgOverride = null) {
+        const cfg = cfgOverride || cloudCfg;
+        if (cfg.provider === 'gist') {
+          const g = cfg.gist;
+          if (!g.token.trim()) throw Object.assign(new Error('请先填写 GitHub Token'), { code: 'CFG' });
+          if (!g.gistId.trim()) return { exists: false, data: null };
+          const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(g.gistId.trim())}`, {
+            headers: { 'Authorization': `Bearer ${g.token.trim()}`, 'Accept': 'application/vnd.github+json' },
+            cache: 'no-store'
+          });
+          if (res.status === 404) return { exists: false, data: null };
+          if (res.status === 401) throw Object.assign(new Error('GitHub Token 无效或已过期 (401)'), { code: '401' });
+          if (!res.ok) throw Object.assign(new Error(`GitHub API 错误 (${res.status})`), { code: String(res.status) });
+          const json = await res.json();
+          const fname = g.filename.trim() || 'shift_data.json';
+          const fileObj = json.files && (json.files[fname] || Object.values(json.files)[0]);
+          if (!fileObj || !fileObj.content) return { exists: false, data: null };
+          return { exists: true, data: normalizeState(JSON.parse(fileObj.content)) };
+        } else {
+          const d = cfg.webdav;
+          const target = buildDavTargetUrl(d);
+          const res = await davFetch(d, 'GET', target);
+          if (res.status === 404) return { exists: false, data: null };
+          if (res.status === 401) throw Object.assign(new Error('账号或应用密码错误 (401)'), { code: '401' });
+          if (res.status === 403) throw Object.assign(new Error('路径权限错误 (403)：坚果云不允许直接读写根目录，请将文件放在文件夹内'), { code: '403' });
+          if (!res.ok) throw Object.assign(new Error(`WebDAV 请求失败 (HTTP ${res.status})`), { code: String(res.status) });
+          const text = await res.text();
+          if (!text.trim()) return { exists: false, data: null };
+          return { exists: true, data: normalizeState(JSON.parse(text)) };
+        }
+      }
+
+      async function cloudUploadDirect(payloadObj, cfgOverride = null) {
+        const cfg = cfgOverride || cloudCfg;
+        const bodyStr = JSON.stringify(payloadObj, null, 2);
+        if (cfg.provider === 'gist') {
+          const g = cfg.gist;
+          if (!g.token.trim()) throw Object.assign(new Error('请先填写 GitHub Token'), { code: 'CFG' });
+          const fname = g.filename.trim() || 'shift_data.json';
+          const isUpdate = !!g.gistId.trim();
+          const url = isUpdate
+            ? `https://api.github.com/gists/${encodeURIComponent(g.gistId.trim())}`
+            : 'https://api.github.com/gists';
+          const res = await fetch(url, {
+            method: isUpdate ? 'PATCH' : 'POST',
+            headers: {
+              'Authorization': `Bearer ${g.token.trim()}`,
+              'Accept': 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              description: 'ShiftTracker 留学生排班云备份',
+              public: false,
+              files: { [fname]: { content: bodyStr } }
+            })
+          });
+          if (res.status === 401) throw Object.assign(new Error('GitHub Token 无效或缺少 gist 权限 (401)'), { code: '401' });
+          if (!res.ok) throw Object.assign(new Error(`上传 Gist 失败 (HTTP ${res.status})`), { code: String(res.status) });
+          const json = await res.json();
+          if (!isUpdate && json.id && !cfgOverride) {
+            cloudCfg.gist.gistId = json.id;
+            saveCloudCfg();
+          }
+          return true;
+        } else {
+          const d = cfg.webdav;
+          await ensureDavFolders(d);
+          const target = buildDavTargetUrl(d);
+          const res = await davFetch(d, 'PUT', target, { 'Content-Type': 'application/json; charset=utf-8' }, bodyStr);
+          if (res.status === 401) throw Object.assign(new Error('账号或应用密码错误 (401)'), { code: '401' });
+          if (res.status === 403) throw Object.assign(new Error('路径权限错误 (403)：请确认文件路径位于文件夹内（如 ShiftTracker/shift_data.json）'), { code: '403' });
+          if (!res.ok && res.status !== 201 && res.status !== 204) {
+            throw Object.assign(new Error(`WebDAV 上传失败 (HTTP ${res.status})`), { code: String(res.status) });
+          }
+          return true;
+        }
+      }
+
+      /* ---------------- 规范化深比对与差异明细 ---------------- */
+      function canonicalData(st) {
+        return {
+          settings: {
+            enableHolidayRule: !!st.settings.enableHolidayRule,
+            warningThreshold: Number(st.settings.warningThreshold) || 24
+          },
+          jobs: [...st.jobs].sort((a, b) => a.id.localeCompare(b.id)).map(j => ({
+            id: j.id, name: j.name, color: j.color.toLowerCase(),
+            hourlyWage: Number(j.hourlyWage) || 0, transportMode: j.transportMode,
+            transportAmount: Number(j.transportAmount) || 0, transportCap: Number(j.transportCap) || 0,
+            nightBonus: !!j.nightBonus
+          })),
+          holidays: [...st.holidays].sort((a, b) => a.id.localeCompare(b.id)).map(h => ({
+            id: h.id, name: h.name, start: h.start, end: h.end
+          })),
+          shifts: [...st.shifts].sort((a, b) => a.id.localeCompare(b.id)).map(s => ({
+            id: s.id, date: s.date, jobId: s.jobId, mode: s.mode,
+            hours: s.mode === 'hours' ? r2(s.hours) : null,
+            start: s.mode === 'time' ? s.start : '',
+            end: s.mode === 'time' ? s.end : '',
+            breakMin: s.mode === 'time' ? (Number(s.breakMin) || 0) : 0,
+            manualNightHours: s.mode === 'hours' ? r2(s.manualNightHours) : 0,
+            transportOverride: s.transportOverride === null ? null : Number(s.transportOverride),
+            note: s.note || ''
+          }))
+        };
+      }
+
+      function stateSummary(st) {
+        const totalHours = r2(st.shifts.reduce((sum, s) => sum + getShiftBreakdown(s).total, 0));
+        return {
+          updatedAt: st.updatedAt,
+          jobCount: st.jobs.length,
+          shiftCount: st.shifts.length,
+          totalHours,
+          holidayCount: st.holidays.length
+        };
+      }
+
+      function computeDiff(localSt, cloudSt) {
+        const cL = canonicalData(localSt);
+        const cC = canonicalData(cloudSt);
+        const identical = JSON.stringify(cL) === JSON.stringify(cC);
+        if (identical) return { identical: true, items: [] };
+
+        const items = [];
+        const lJobMap = Object.fromEntries(localSt.jobs.map(j => [j.id, j]));
+        const cJobMap = Object.fromEntries(cloudSt.jobs.map(j => [j.id, j]));
+        const jobName = (id) => (lJobMap[id] && lJobMap[id].name) || (cJobMap[id] && cJobMap[id].name) || id;
+        const shiftDesc = (s) => s.mode === 'hours' ? `${fmtH(s.hours)} (按时长)` : `${s.start}-${s.end} (${fmtH(getShiftBreakdown(s).total)})`;
+
+        // 排班差异
+        const lShiftMap = Object.fromEntries(cL.shifts.map(s => [s.id, s]));
+        const cShiftMap = Object.fromEntries(cC.shifts.map(s => [s.id, s]));
+        const allShiftIds = Array.from(new Set([...Object.keys(lShiftMap), ...Object.keys(cShiftMap)]));
+        allShiftIds.forEach(id => {
+          const ls = lShiftMap[id], cs = cShiftMap[id];
+          if (ls && !cs) {
+            items.push({ type: 'local-only', tag: '仅本地排班', text: `${ls.date} · ${jobName(ls.jobId)} · ${shiftDesc(ls)}` });
+          } else if (!ls && cs) {
+            items.push({ type: 'cloud-only', tag: '仅云端排班', text: `${cs.date} · ${jobName(cs.jobId)} · ${shiftDesc(cs)}` });
+          } else if (JSON.stringify(ls) !== JSON.stringify(cs)) {
+            items.push({ type: 'modified', tag: '排班有修改', text: `${ls.date} ${jobName(ls.jobId)}：本地 ${shiftDesc(ls)} ⇄ 云端 ${shiftDesc(cs)}` });
+          }
+        });
+
+        // 兼职差异
+        const lJobsById = Object.fromEntries(cL.jobs.map(j => [j.id, j]));
+        const cJobsById = Object.fromEntries(cC.jobs.map(j => [j.id, j]));
+        Array.from(new Set([...Object.keys(lJobsById), ...Object.keys(cJobsById)])).forEach(id => {
+          const lj = lJobsById[id], cj = cJobsById[id];
+          if (lj && !cj) items.push({ type: 'local-only', tag: '仅本地兼职', text: `${lj.name} (${fmtJPY(lj.hourlyWage)}/h)` });
+          else if (!lj && cj) items.push({ type: 'cloud-only', tag: '仅云端兼职', text: `${cj.name} (${fmtJPY(cj.hourlyWage)}/h)` });
+          else if (JSON.stringify(lj) !== JSON.stringify(cj)) items.push({ type: 'modified', tag: '兼职配置变更', text: `本地「${lj.name}」${fmtJPY(lj.hourlyWage)}/h ⇄ 云端「${cj.name}」${fmtJPY(cj.hourlyWage)}/h` });
+        });
+
+        // 假期与规则差异
+        if (JSON.stringify(cL.holidays) !== JSON.stringify(cC.holidays)) {
+          items.push({ type: 'modified', tag: '假期区间变更', text: `本地 ${cL.holidays.length} 条 ⇄ 云端 ${cC.holidays.length} 条` });
+        }
+        if (JSON.stringify(cL.settings) !== JSON.stringify(cC.settings)) {
+          items.push({ type: 'modified', tag: '合规规则变更', text: `本地(假期:${cL.settings.enableHolidayRule ? '开' : '关'}, 预警:${cL.settings.warningThreshold}h) ⇄ 云端(假期:${cC.settings.enableHolidayRule ? '开' : '关'}, 预警:${cC.settings.warningThreshold}h)` });
+        }
+
+        return { identical: false, items };
+      }
+
+      function setCloudBusy(busy, btnId = null, busyText = '') {
+        isCloudBusy = busy;
+        const syncBtn = $('cloudSyncBtn'), upBtn = $('cloudUploadBtn');
+        if (syncBtn) syncBtn.disabled = busy;
+        if (upBtn) upBtn.disabled = busy;
+        if (busy && btnId && $(btnId)) {
+          $(btnId).dataset.origText = $(btnId).innerHTML;
+          $(btnId).textContent = busyText;
+        } else if (!busy) {
+          if (syncBtn && syncBtn.dataset.origText) { syncBtn.innerHTML = syncBtn.dataset.origText; delete syncBtn.dataset.origText; }
+          if (upBtn && upBtn.dataset.origText) { upBtn.innerHTML = upBtn.dataset.origText; delete upBtn.dataset.origText; }
+          updateCloudUI();
+        }
+      }
+
+      function formatCloudError(err) {
+        if (err && err.code === 'CORS') {
+          return '请求被浏览器 CORS 跨域策略拦截（或网络不可达）。请在「☁️ 云配置」中填入 Cloudflare Worker 代理前缀，或切换至「GitHub Gist 免代理直连」。';
+        }
+        return err && err.message ? err.message : String(err);
+      }
+
+      async function handleCloudSync() {
+        if (isCloudBusy) return;
+        if (!isCloudConfigured()) {
+          toast('请先完成云备份配置', 'warn');
+          openCloudConfigModal();
+          return;
+        }
+        setCloudBusy(true, 'cloudSyncBtn', '⏳ 比对中...');
+        try {
+          const res = await cloudDownload();
+          if (!res.exists) {
+            openSync404Modal();
+            return;
+          }
+          const diff = computeDiff(state, res.data);
+          if (diff.identical) {
+            isDirty = false;
+            cloudCfg.lastSyncedAt = new Date().toISOString();
+            saveCloudCfg();
+            toast('本地与云端数据完全一致，无需同步', 'ok');
+            return;
+          }
+          openSyncDiffModal(res.data, diff);
+        } catch (err) {
+          toast(formatCloudError(err), 'err');
+        } finally {
+          setCloudBusy(false);
+        }
+      }
+
+      async function handleCloudUploadDirect() {
+        if (isCloudBusy) return;
+        if (!isCloudConfigured()) {
+          toast('请先完成云备份配置', 'warn');
+          openCloudConfigModal();
+          return;
+        }
+        setCloudBusy(true, 'cloudUploadBtn', '⏳ 上传中...');
+        try {
+          const payload = buildExportPayload(state);
+          await cloudUploadDirect(payload);
+          isDirty = false;
+          cloudCfg.lastSyncedAt = new Date().toISOString();
+          saveCloudCfg();
+          toast('已直接上传本地数据到云端', 'ok');
+        } catch (err) {
+          toast(formatCloudError(err), 'err');
+        } finally {
+          setCloudBusy(false);
+        }
+      }
+
+      function openSync404Modal() {
+        const ls = stateSummary(state);
+        $('syncModalTitle').textContent = '☁️ 云端尚无备份文件';
+        $('syncModalBody').innerHTML = `
+          <div class="diag-box warn" style="margin-top:0; margin-bottom:12px;">
+            云端连接正常，但尚未检测到备份文件。你可以立即将当前本地数据上传作为首次云备份。
+          </div>
+          <div class="sync-card local">
+            <div class="sync-card-title"><span>💻 当前本地数据</span><span class="pill pill-sky">${ls.shiftCount} 条排班</span></div>
+            <div class="sync-stat"><span>最后修改</span><strong>${esc(fmtDateTime(ls.updatedAt))}</strong></div>
+            <div class="sync-stat"><span>兼职数 / 假期数</span><strong>${ls.jobCount} 份 / ${ls.holidayCount} 个</strong></div>
+            <div class="sync-stat"><span>累计记录工时</span><strong>${fmtH(ls.totalHours)}</strong></div>
+          </div>`;
+        $('syncModalFooter').innerHTML = `
+          <button type="button" class="btn btn-outline" data-close="syncDiffModal">取消</button>
+          <button type="button" class="btn btn-primary" id="syncFirstUploadBtn">⬆️ 立即上传本地数据作为首次云备份</button>`;
+        $('syncModalFooter').querySelector('[data-close]').addEventListener('click', () => closeModal('syncDiffModal'));
+        on('syncFirstUploadBtn', 'click', async () => {
+          closeModal('syncDiffModal');
+          await handleCloudUploadDirect();
+        });
+        $('syncDiffModal').classList.remove('hidden');
+      }
+
+      function openSyncDiffModal(cloudData, diff) {
+        const ls = stateSummary(state);
+        const cs = stateSummary(cloudData);
+        $('syncModalTitle').textContent = '🔄 检测到本地与云端数据不一致';
+        $('syncModalBody').innerHTML = `
+          <div class="sync-compare-grid">
+            <div class="sync-card local">
+              <div class="sync-card-title"><span>💻 本地数据</span><span class="pill pill-sky">当前设备</span></div>
+              <div class="sync-stat"><span>最后修改</span><strong>${esc(fmtDateTime(ls.updatedAt))}</strong></div>
+              <div class="sync-stat"><span>兼职数量</span><strong>${ls.jobCount} 份</strong></div>
+              <div class="sync-stat"><span>排班条数</span><strong>${ls.shiftCount} 条</strong></div>
+              <div class="sync-stat"><span>总记录工时</span><strong>${fmtH(ls.totalHours)}</strong></div>
+              <div class="sync-stat"><span>假期区间</span><strong>${ls.holidayCount} 个</strong></div>
+            </div>
+            <div class="sync-card cloud">
+              <div class="sync-card-title"><span>☁️ 云端数据</span><span class="pill pill-ok">云端备份</span></div>
+              <div class="sync-stat"><span>最后修改</span><strong>${esc(fmtDateTime(cs.updatedAt))}</strong></div>
+              <div class="sync-stat"><span>兼职数量</span><strong>${cs.jobCount} 份</strong></div>
+              <div class="sync-stat"><span>排班条数</span><strong>${cs.shiftCount} 条</strong></div>
+              <div class="sync-stat"><span>总记录工时</span><strong>${fmtH(cs.totalHours)}</strong></div>
+              <div class="sync-stat"><span>假期区间</span><strong>${cs.holidayCount} 个</strong></div>
+            </div>
+          </div>
+          <div class="diff-section">
+            <div style="font-size:12px; font-weight:700; color:var(--text-2);">差异明细（共 ${diff.items.length} 项）</div>
+            <div class="diff-list">
+              ${diff.items.map(it => `<div class="diff-item ${it.type}">
+                <span><strong>[${esc(it.tag)}]</strong> ${esc(it.text)}</span>
+              </div>`).join('')}
+            </div>
+          </div>`;
+        $('syncModalFooter').innerHTML = `
+          <button type="button" class="btn btn-outline" id="syncCancelBtn">取消</button>
+          <button type="button" class="btn btn-ok" id="syncUseCloudBtn">☁️ 使用云端版本（覆盖本地）</button>
+          <button type="button" class="btn btn-primary" id="syncUseLocalBtn">💻 使用本地版本（覆盖云端）</button>`;
+
+        on('syncCancelBtn', 'click', () => closeModal('syncDiffModal'));
+        on('syncUseLocalBtn', 'click', async () => {
+          closeModal('syncDiffModal');
+          await handleCloudUploadDirect();
+        });
+        on('syncUseCloudBtn', 'click', () => {
+          state = normalizeState(cloudData);
+          isDirty = false;
+          cloudCfg.lastSyncedAt = new Date().toISOString();
+          saveState(false);
+          saveCloudCfg();
+          jumpToDataMonthIfEmpty();
+          renderAll();
+          closeModal('syncDiffModal');
+          toast('已使用云端版本覆盖本地数据', 'ok');
+        });
+        $('syncDiffModal').classList.remove('hidden');
+      }
+
+      /* ---------------- 合规规则引擎 ---------------- */
+      function getHoliday(dateStr) {
+        if (!state.settings.enableHolidayRule) return null;
+        return state.holidays.find(h => dateStr >= h.start && dateStr <= h.end) || null;
+      }
+
+      function getDailyMap() {
+        const map = {};
+        state.shifts.forEach(s => {
+          const b = getShiftBreakdown(s);
+          map[s.date] = r2((map[s.date] || 0) + b.total);
+        });
+        return map;
+      }
+
+      function evalWindow(startDate, dailyMap) {
+        const dates = [];
+        let total = 0, holDays = 0;
+        const dailyOver = [];
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(startDate, i);
+          dates.push(d);
+          const h = dailyMap[d] || 0;
+          total = r2(total + h);
+          if (getHoliday(d)) {
+            holDays++;
+            if (h > 8) dailyOver.push({ date: d, hours: h });
+          }
+        }
+        const allHol = state.settings.enableHolidayRule && holDays === 7;
+        const cross = state.settings.enableHolidayRule && holDays > 0 && holDays < 7;
+        const limit = allHol ? 40 : 28;
+        const warnAt = allHol ? 36 : state.settings.warningThreshold;
+        let status = 'ok';
+        if (total > limit || dailyOver.length > 0) status = 'violation';
+        else if (total >= warnAt) status = 'warn';
+        return { start: startDate, end: dates[6], dates, total, limit, rem: r2(limit - total), allHol, cross, dailyOver, status };
+      }
+
+      function windowsForDate(dateStr, dailyMap) {
+        const list = [];
+        for (let off = -6; off <= 0; off++) list.push(evalWindow(addDays(dateStr, off), dailyMap));
+        return list;
+      }
+
+      function dayWorstStatus(dateStr, dailyMap) {
+        const dh = dailyMap[dateStr] || 0;
+        const hol = !!getHoliday(dateStr);
+        if (hol && dh > 8) return 'violation';
+        let st = (hol && dh > 7.5) ? 'warn' : 'ok';
+        windowsForDate(dateStr, dailyMap).forEach(w => {
+          if (w.status === 'violation') st = 'violation';
+          else if (w.status === 'warn' && st !== 'violation') st = 'warn';
+        });
+        return st;
+      }
+
+      function transitText(job) {
+        if (job.transportMode === 'monthly') return `按月固定 ${fmtJPY(job.transportAmount)}`;
+        if (job.transportMode === 'daily') return job.transportAmount > 0
+          ? `按日 ${fmtJPY(job.transportAmount)}${job.transportCap > 0 ? ` / 上限 ${fmtJPY(job.transportCap)}` : ''}`
+          : '按日 ¥0';
+        return '无交通费';
+      }
+
+      /* ---------------- 工资核算 ---------------- */
+      function calcPayroll(start, end) {
+        const jobMap = Object.fromEntries(state.jobs.map(j => [j.id, j]));
+        const list = state.shifts
+          .filter(s => s.date >= start && s.date <= end)
+          .sort((a, b) => a.date.localeCompare(b.date) || (a.start || '99:99').localeCompare(b.start || '99:99'));
+
+        const overrideKeys = new Set();
+        list.forEach(s => { if (s.transportOverride !== null) overrideKeys.add(`${s.jobId}|${s.date}`); });
+        const seenKeys = new Set();
+        const byJob = {};
+        const ledger = [];
+
+        list.forEach(s => {
+          const job = jobMap[s.jobId] || { id: s.jobId, name: '已删除兼职', color: '#64748b', hourlyWage: 0, transportMode: 'none', transportAmount: 0, transportCap: 0, nightBonus: false };
+          if (!byJob[job.id]) {
+            byJob[job.id] = { job, days: new Set(), shifts: 0, hours: 0, dayH: 0, nightH: 0, base: 0, night: 0, rawT: 0, finalT: 0, capped: false, total: 0 };
+          }
+          const rec = byJob[job.id];
+          const b = getShiftBreakdown(s);
+          const base = Math.round(b.total * job.hourlyWage);
+          const night = job.nightBonus ? Math.round(b.night * job.hourlyWage * 0.25) : 0;
+
+          const key = `${job.id}|${s.date}`;
+          let tr = 0, trTag = '';
+          if (s.transportOverride !== null) { tr = s.transportOverride; trTag = '覆盖'; }
+          else if (job.transportMode === 'daily') {
+            if (overrideKeys.has(key)) { tr = 0; trTag = '同日覆盖'; }
+            else if (!seenKeys.has(key)) { tr = job.transportAmount; trTag = '按日'; }
+            else { tr = 0; trTag = '同日已计'; }
+          } else if (job.transportMode === 'monthly') { tr = 0; trTag = '月固定'; }
+          else { tr = 0; trTag = '无'; }
+
+          seenKeys.add(key);
+          rec.days.add(s.date); rec.shifts++;
+          rec.hours = r2(rec.hours + b.total);
+          rec.dayH = r2(rec.dayH + b.day);
+          rec.nightH = r2(rec.nightH + b.night);
+          rec.base += base; rec.night += night; rec.rawT += tr;
+
+          ledger.push({ shift: s, job, b, wage: base + night, base, night, tr, trTag });
+        });
+
+        const jobsArr = Object.values(byJob).map(r => {
+          if (r.job.transportMode === 'monthly' && r.shifts > 0) r.rawT += r.job.transportAmount;
+          if (r.job.transportMode === 'daily' && r.job.transportCap > 0 && r.rawT > r.job.transportCap) {
+            r.finalT = r.job.transportCap; r.capped = true;
+          } else { r.finalT = r.rawT; }
+          r.total = r.base + r.night + r.finalT;
+          return r;
+        });
+
+        const tot = jobsArr.reduce((a, r) => {
+          a.hours = r2(a.hours + r.hours); a.dayH = r2(a.dayH + r.dayH); a.nightH = r2(a.nightH + r.nightH);
+          a.base += r.base; a.night += r.night; a.tr += r.finalT;
+          a.total += r.total; a.shifts += r.shifts;
+          return a;
+        }, { hours: 0, dayH: 0, nightH: 0, base: 0, night: 0, tr: 0, total: 0, shifts: 0 });
+
+        return { jobsArr, ledger, tot };
+      }
+
+      /* ---------------- 渲染 ---------------- */
+      function renderKPIs(dailyMap) {
+        const mr = monthRange(viewYear, viewMonth);
+        const mp = calcPayroll(mr.start, mr.end);
+        const dim = new Date(viewYear, viewMonth + 1, 0).getDate();
+        let max7 = 0, max7St = 'ok', maxD = 0, vDays = 0;
+        const alerts = [];
+        const seen = new Set();
+
+        for (let d = 1; d <= dim; d++) {
+          const ds = `${viewYear}-${pad2(viewMonth + 1)}-${pad2(d)}`;
+          const dh = dailyMap[ds] || 0;
+          if (dh > maxD) maxD = dh;
+          if (getHoliday(ds) && dh > 8) alerts.push({ date: ds, text: `${ds} 假期单日 ${fmtH(dh)} (超8h)`, dates: [ds] });
+          let dw = (getHoliday(ds) && dh > 8) ? 'violation' : 'ok';
+          windowsForDate(ds, dailyMap).forEach(w => {
+            if (w.total > max7) { max7 = w.total; max7St = w.status; }
+            if (w.status === 'violation') {
+              dw = 'violation';
+              const k = `${w.start}|${w.end}`;
+              if (!seen.has(k) && w.total > w.limit) {
+                seen.add(k);
+                alerts.push({ date: w.end, text: `${w.start.slice(5)}~${w.end.slice(5)} ${fmtH(w.total)} (超${r2(w.total - w.limit)}h)`, dates: w.dates });
+              }
+            }
+          });
+          if (dw === 'violation') vDays++;
+        }
+
+        $('kpiMonthTag').textContent = `${viewYear}-${pad2(viewMonth + 1)}`;
+        $('kpiMonthHours').textContent = fmtH(mp.tot.hours);
+        $('kpiMonthShifts').textContent = `${mp.tot.shifts} 班次`;
+        $('kpiMonthNight').textContent = `含深夜时段 ${fmtH(mp.tot.nightH)}`;
+        $('kpiMax7Hours').textContent = fmtH(max7);
+        $('kpiMaxDaily').textContent = `最高单日 ${fmtH(maxD)}`;
+        const p = $('kpiMax7Pill');
+        p.textContent = max7St === 'violation' ? '超标' : max7St === 'warn' ? '预警' : '安全';
+        p.className = `pill pill-${max7St === 'violation' ? 'danger' : max7St === 'warn' ? 'warn' : 'ok'}`;
+        $('kpiComplianceText').textContent = vDays > 0 ? `${vDays} 天涉及超标窗口` : '本月全部窗口合规';
+        $('kpiMonthIncome').textContent = fmtJPY(mp.tot.total);
+        $('kpiMonthIncomeBreak').textContent = `工资 ${fmtJPY(mp.tot.base + mp.tot.night)} + 交通费 ${fmtJPY(mp.tot.tr)}`;
+
+        const bar = $('alertBar');
+        if (alerts.length === 0) bar.classList.add('hidden');
+        else {
+          bar.classList.remove('hidden');
+          $('alertCount').textContent = `共 ${alerts.length} 项`;
+          $('alertChips').innerHTML = alerts.map((a, i) => `<button type="button" class="alert-chip" data-alert-idx="${i}">${esc(a.text)}</button>`).join('');
+          $('alertChips').querySelectorAll('.alert-chip').forEach(btn => {
+            on(btn, 'click', () => {
+              const a = alerts[Number(btn.dataset.alertIdx)];
+              const dt = parseDate(a.date);
+              viewYear = dt.getFullYear(); viewMonth = dt.getMonth(); selectedDate = a.date;
+              lockedWinKey = null; lockedWinDates = new Set(a.dates);
+              renderAll();
+            });
+          });
+        }
+      }
+
+      function renderCalendar(dailyMap) {
+        $('calMonthTitle').textContent = `${viewYear}年${viewMonth + 1}月`;
+        const grid = $('calendarGrid');
+        const first = new Date(viewYear, viewMonth, 1);
+        const startOff = (first.getDay() + 6) % 7;
+        const dim = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const cells = Math.ceil((startOff + dim) / 7) * 7;
+        const jobMap = Object.fromEntries(state.jobs.map(j => [j.id, j]));
+        const hlSet = hoverWinDates || lockedWinDates || new Set();
+
+        let html = '';
+        for (let i = 0; i < cells; i++) {
+          const cd = new Date(viewYear, viewMonth, 1 - startOff + i);
+          const ds = fmtDate(cd);
+          const inMonth = cd.getMonth() === viewMonth;
+          const shifts = state.shifts.filter(s => s.date === ds);
+          const total = dailyMap[ds] || 0;
+          const hol = getHoliday(ds);
+          const st = dayWorstStatus(ds, dailyMap);
+          const dotCls = st === 'violation' ? 'dot-danger' : st === 'warn' ? 'dot-warn' : 'dot-ok';
+          const cls = `cal-cell${inMonth ? '' : ' other'}${ds === selectedDate ? ' selected' : ''}${hlSet.has(ds) ? ' win-hl' : ''}`;
+          const pills = shifts.slice(0, 3).map(s => {
+            const j = jobMap[s.jobId] || { name: '兼职', color: '#64748b' };
+            const h = getShiftBreakdown(s).total;
+            return `<div class="shift-pill" style="background:${esc(j.color)}">${esc(shortName(j.name))} ${fmtH(h)}</div>`;
+          }).join('') + (shifts.length > 3 ? `<div style="font-size:10px;color:var(--muted);">+${shifts.length - 3} 项</div>` : '');
+
+          html += `<div class="${cls}" data-date="${ds}">
+            <div class="cal-top">
+              <div style="display:flex;align-items:center;gap:3px;">
+                <span class="day-num${ds === TODAY_STR ? ' is-today' : ''}">${cd.getDate()}</span>
+                ${hol ? `<span class="hol-tag" title="${esc(hol.name)}">假</span>` : ''}
+              </div>
+              <span class="dot ${dotCls}" style="${total === 0 && st === 'ok' ? 'opacity:.3' : ''}"></span>
+            </div>
+            <div class="cal-pills">${pills}</div>
+            ${total > 0 ? `<div class="cal-bot${hol && total > 8 ? ' over' : ''}">${fmtH(total)}</div>` : ''}
+          </div>`;
+        }
+        grid.innerHTML = html;
+      }
+
+      function renderChart(dailyMap) {
+        const box = $('trendChart');
+        const tip = $('chartTip');
+        const dim = new Date(viewYear, viewMonth + 1, 0).getDate();
+        $('legend40').style.display = state.settings.enableHolidayRule ? 'inline-flex' : 'none';
+
+        const pts = [];
+        let maxY = state.settings.enableHolidayRule ? 44 : 32;
+        for (let d = 1; d <= dim; d++) {
+          const end = `${viewYear}-${pad2(viewMonth + 1)}-${pad2(d)}`;
+          const w = evalWindow(addDays(end, -6), dailyMap);
+          if (w.total + 4 > maxY) maxY = Math.ceil((w.total + 4) / 4) * 4;
+          pts.push({ d, w });
+        }
+
+        const W = 680, H = 205, pL = 34, pR = 14, pT = 16, pB = 26;
+        const cW = W - pL - pR, cH = H - pT - pB;
+        const yS = (v) => pT + cH - (v / maxY) * cH;
+        const step = cW / dim, bW = Math.max(8, step * 0.62);
+
+        let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;">`;
+        [0, 14, 28, 40].forEach(t => {
+          if (t > maxY) return;
+          const y = yS(t);
+          svg += `<line x1="${pL}" y1="${y}" x2="${W - pR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+          svg += `<text x="${pL - 5}" y="${y + 3}" text-anchor="end" font-size="10" fill="#94a3b8">${t}h</text>`;
+        });
+        svg += `<line x1="${pL}" y1="${yS(28)}" x2="${W - pR}" y2="${yS(28)}" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+        if (state.settings.enableHolidayRule && maxY >= 40) {
+          svg += `<line x1="${pL}" y1="${yS(40)}" x2="${W - pR}" y2="${yS(40)}" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+        }
+        pts.forEach((p, idx) => {
+          const x = pL + idx * step + (step - bW) / 2;
+          const y = yS(p.w.total);
+          const h = Math.max(2, pT + cH - y);
+          const fill = p.w.status === 'violation' ? '#ef4444' : p.w.status === 'warn' ? '#f59e0b' : '#10b981';
+          svg += `<rect class="c-bar" data-idx="${idx}" x="${x}" y="${y}" width="${bW}" height="${h}" rx="3" fill="${fill}" style="cursor:pointer;"><title>${p.w.start} ~ ${p.w.end}: ${fmtH(p.w.total)}</title></rect>`;
+          if (p.d === 1 || p.d % 3 === 0 || p.d === dim) {
+            svg += `<text x="${x + bW / 2}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#64748b">${p.d}</text>`;
+          }
+        });
+        svg += `</svg>`;
+        box.innerHTML = svg;
+
+        box.querySelectorAll('.c-bar').forEach(bar => {
+          on(bar, 'mouseenter', () => {
+            const w = pts[Number(bar.dataset.idx)].w;
+            tip.innerHTML = `<strong>${w.start.slice(5)} ~ ${w.end.slice(5)}</strong><br/>累计：${fmtH(w.total)} / ${w.limit}h`;
+            tip.classList.remove('hidden');
+            const br = bar.getBoundingClientRect(), cr = box.getBoundingClientRect();
+            tip.style.left = `${Math.min(cr.width - 170, Math.max(6, br.left - cr.left - 50))}px`;
+            tip.style.top = '6px';
+          });
+          on(bar, 'mouseleave', () => tip.classList.add('hidden'));
+          on(bar, 'click', () => {
+            const w = pts[Number(bar.dataset.idx)].w;
+            selectedDate = w.end; lockedWinKey = `${w.start}|${w.end}`; lockedWinDates = new Set(w.dates);
+            renderAll();
+          });
+        });
+      }
+
+      function renderDetail(dailyMap) {
+        const dt = parseDate(selectedDate);
+        const wds = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        $('detailDateTitle').textContent = `${selectedDate} (${wds[dt.getDay()]})`;
+        const hol = getHoliday(selectedDate);
+        const hp = $('detailHolPill');
+        if (hol) { hp.textContent = `假 · ${hol.name}`; hp.classList.remove('hidden'); }
+        else hp.classList.add('hidden');
+
+        const dh = dailyMap[selectedDate] || 0;
+        $('detailDaySum').innerHTML = hol && dh > 8
+          ? `当日总计 <strong style="color:var(--danger);">${fmtH(dh)}</strong>（超单日8h上限）`
+          : `当日总计 ${fmtH(dh)}${hol ? '（假期单日上限 8h）' : ''}`;
+
+        const shifts = state.shifts.filter(s => s.date === selectedDate);
+        const jobMap = Object.fromEntries(state.jobs.map(j => [j.id, j]));
+        const sl = $('detailShiftList');
+        if (shifts.length === 0) {
+          sl.innerHTML = `<div style="font-size:12px;color:var(--muted);background:var(--subtle);padding:12px;border-radius:10px;text-align:center;">当日暂无排班，点击右上角「+ 添加排班」</div>`;
+        } else {
+          sl.innerHTML = shifts.map(s => {
+            const j = jobMap[s.jobId] || { name: '已删除兼职', color: '#64748b', hourlyWage: 0, nightBonus: false };
+            const b = getShiftBreakdown(s);
+            const wage = Math.round(b.total * j.hourlyWage) + (j.nightBonus ? Math.round(b.night * j.hourlyWage * 0.25) : 0);
+            const timeLabel = s.mode === 'hours'
+              ? `<span class="pill pill-gray">按时长录入</span>`
+              : `${esc(s.start)}–${esc(s.end)}${s.breakMin > 0 ? ` (休${s.breakMin}分)` : ''}`;
+            return `<div class="shift-card">
+              <div style="display:flex;gap:8px;min-width:0;">
+                <span style="width:4px;border-radius:4px;background:${esc(j.color)};flex-shrink:0;"></span>
+                <div style="min-width:0;">
+                  <div style="font-size:13px;font-weight:700;">${esc(j.name)}</div>
+                  <div style="font-size:11px;color:var(--text-2);margin-top:2px;">${timeLabel}${s.note ? ` · ${esc(s.note)}` : ''}</div>
+                  <div style="font-size:11px;color:var(--primary);margin-top:3px;">
+                    工资 ${fmtJPY(wage)}${b.night > 0 ? ` <span class="pill pill-purple">深夜 ${fmtH(b.night)}</span>` : ''}${s.transportOverride !== null ? ` · 交通费覆盖 ${fmtJPY(s.transportOverride)}` : ''}
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
+                <strong style="font-size:14px;">${fmtH(b.total)}</strong>
+                <div style="display:flex;gap:8px;font-size:11px;">
+                  <button type="button" data-act="edit-shift" data-id="${esc(s.id)}" style="color:var(--primary);font-weight:600;">编辑</button>
+                  <button type="button" data-act="del-shift" data-id="${esc(s.id)}" style="color:var(--danger);font-weight:600;">删除</button>
+                </div>
+              </div>
+            </div>`;
+          }).join('');
+        }
+
+        const wl = $('detailWindowList');
+        const wins = windowsForDate(selectedDate, dailyMap);
+        wl.innerHTML = wins.map((w, i) => {
+          const k = `${w.start}|${w.end}`;
+          const stTxt = w.status === 'violation' ? '超标' : w.status === 'warn' ? '预警' : '安全';
+          const pCls = w.status === 'violation' ? 'pill-danger' : w.status === 'warn' ? 'pill-warn' : 'pill-ok';
+          const badge = w.allHol ? `<span class="pill pill-sky">假期40h参考</span>` : w.cross ? `<span class="pill pill-gray">跨边界28h</span>` : '';
+          return `<div class="win-row${w.status === 'violation' ? ' violation' : w.status === 'warn' ? ' warn' : ''}${lockedWinKey === k ? ' locked' : ''}" data-win-idx="${i}">
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-weight:600;">${w.start.slice(5)}~${w.end.slice(5)} ${badge}</div>
+            <div style="display:flex;align-items:center;gap:6px;white-space:nowrap;"><strong>${fmtH(w.total)}</strong><span class="pill ${pCls}">${stTxt}</span></div>
+          </div>`;
+        }).join('');
+
+        wl.querySelectorAll('.win-row').forEach(row => {
+          const w = wins[Number(row.dataset.winIdx)];
+          const k = `${w.start}|${w.end}`;
+          on(row, 'mouseenter', () => { hoverWinDates = new Set(w.dates); renderCalendar(dailyMap); });
+          on(row, 'mouseleave', () => { hoverWinDates = null; renderCalendar(dailyMap); });
+          on(row, 'click', () => {
+            if (lockedWinKey === k) { lockedWinKey = null; lockedWinDates = null; }
+            else { lockedWinKey = k; lockedWinDates = new Set(w.dates); }
+            renderCalendar(dailyMap); renderDetail(dailyMap);
+          });
+        });
+      }
+
+      function renderJobs() {
+        const el = $('jobsList');
+        el.innerHTML = state.jobs.map(j => {
+          if (editingJobId === j.id) {
+            return `<div class="job-card" data-edit-job="${esc(j.id)}">
+              <div style="display:flex;gap:6px;margin-bottom:8px;">
+                <input type="color" class="ej-color" value="${esc(j.color)}" style="width:36px;height:32px;padding:2px;border:1px solid var(--border-strong);border-radius:8px;" />
+                <input type="text" class="input ej-name" value="${esc(j.name)}" />
+              </div>
+              <div class="row-2 fg">
+                <div><label class="fl">时薪</label><input type="number" class="input ej-wage" value="${j.hourlyWage}" min="0" /></div>
+                <div><label class="fl">交通费方式</label><select class="select ej-tmode">
+                  <option value="daily"${j.transportMode === 'daily' ? ' selected' : ''}>按出勤日</option>
+                  <option value="monthly"${j.transportMode === 'monthly' ? ' selected' : ''}>按月固定</option>
+                  <option value="none"${j.transportMode === 'none' ? ' selected' : ''}>无交通费</option>
+                </select></div>
+              </div>
+              <div class="row-2 fg ej-tfields" style="${j.transportMode === 'none' ? 'display:none;' : ''}">
+                <div><label class="fl">金额 (JPY)</label><input type="number" class="input ej-tamt" value="${j.transportAmount}" min="0" /></div>
+                <div class="ej-capwrap" style="${j.transportMode === 'daily' ? '' : 'display:none;'}"><label class="fl">月上限(0无)</label><input type="number" class="input ej-tcap" value="${j.transportCap}" min="0" /></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                <label class="chk"><input type="checkbox" class="ej-night"${j.nightBonus ? ' checked' : ''} /><span>深夜+25%</span></label>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn-outline btn-xs" data-act="cancel-job-edit">取消</button>
+                  <button type="button" class="btn btn-primary btn-xs" data-act="save-job-edit" data-id="${esc(j.id)}">保存</button>
+                </div>
+              </div>
+            </div>`;
+          }
+          return `<div class="job-card">
+            <div class="job-top">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                <span class="dot" style="background:${esc(j.color)};width:10px;height:10px;"></span>
+                <strong style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(j.name)}</strong>
+              </div>
+              <div style="display:flex;gap:8px;flex-shrink:0;">
+                <button type="button" data-act="edit-job" data-id="${esc(j.id)}" style="color:var(--primary);font-weight:600;">✏️ 编辑</button>
+                <button type="button" data-act="del-job" data-id="${esc(j.id)}" style="color:var(--danger);font-weight:600;">删除</button>
+              </div>
+            </div>
+            <div class="job-meta">
+              <span class="pill pill-gray">${fmtJPY(j.hourlyWage)}/h</span>
+              <span class="pill pill-ok">${esc(transitText(j))}</span>
+              ${j.nightBonus ? `<span class="pill pill-purple">深夜+25%</span>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      function renderHolidays() {
+        const el = $('holidaysList');
+        if (state.holidays.length === 0) {
+          el.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;padding:8px;">暂无假期区间</div>`;
+          return;
+        }
+        el.innerHTML = state.holidays.map(h => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--sky-soft);border:1px solid #bae6fd;border-radius:10px;font-size:12px;">
+          <div><strong style="color:#0369a1;">${esc(h.name)}</strong><div style="font-size:11px;color:#0284c7;">${esc(h.start)} ~ ${esc(h.end)}</div></div>
+          <button type="button" data-act="del-hol" data-id="${esc(h.id)}" style="color:var(--danger);font-weight:600;">删除</button>
+        </div>`).join('');
+      }
+
+      function renderPayroll() {
+        if ($('payStartInput')) $('payStartInput').value = payStart;
+        if ($('payEndInput')) $('payEndInput').value = payEnd;
+        const { jobsArr, ledger, tot } = calcPayroll(payStart, payEnd);
+        $('payKpiBase').textContent = fmtJPY(tot.base);
+        $('payKpiHoursSub').textContent = `总工时 ${fmtH(tot.hours)} (${tot.shifts} 班次)`;
+        $('payKpiNight').textContent = fmtJPY(tot.night);
+        $('payKpiNightSub').textContent = `深夜 ${fmtH(tot.nightH)}`;
+        $('payKpiTransit').textContent = fmtJPY(tot.tr);
+        $('payKpiTotal').textContent = fmtJPY(tot.total);
+
+        const jb = $('payJobBody'), jf = $('payJobFoot');
+        if (jobsArr.length === 0) {
+          jb.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px;">该周期内暂无排班记录</td></tr>`;
+          jf.innerHTML = '';
+        } else {
+          jb.innerHTML = jobsArr.map(r => `<tr>
+            <td><span class="dot" style="background:${esc(r.job.color)};margin-right:6px;"></span><strong>${esc(r.job.name)}</strong></td>
+            <td class="num">${r.shifts}</td><td class="num">${r.days.size} 天</td>
+            <td class="num">${fmtH(r.dayH)}</td><td class="num" style="color:var(--purple);">${fmtH(r.nightH)}</td>
+            <td class="num">${fmtJPY(r.base)}</td><td class="num">${fmtJPY(r.night)}</td>
+            <td style="font-size:12px;">${esc(transitText(r.job))}</td>
+            <td class="num" style="color:var(--ok);font-weight:700;">${fmtJPY(r.finalT)}${r.capped ? ' <span class="pill pill-warn">已封顶</span>' : ''}</td>
+            <td class="num" style="color:var(--primary);font-weight:800;">${fmtJPY(r.total)}</td>
+          </tr>`).join('');
+          jf.innerHTML = `<tr><td>合计</td><td class="num">${tot.shifts}</td><td class="num">-</td><td class="num">${fmtH(tot.dayH)}</td><td class="num">${fmtH(tot.nightH)}</td><td class="num">${fmtJPY(tot.base)}</td><td class="num">${fmtJPY(tot.night)}</td><td>-</td><td class="num">${fmtJPY(tot.tr)}</td><td class="num">${fmtJPY(tot.total)}</td></tr>`;
+        }
+
+        $('payLedgerCount').textContent = `${ledger.length} 条`;
+        const lb = $('payLedgerBody');
+        lb.innerHTML = ledger.length === 0
+          ? `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">暂无流水</td></tr>`
+          : ledger.map(x => `<tr>
+            <td style="font-weight:600;white-space:nowrap;">${esc(x.shift.date)}</td>
+            <td><span class="dot" style="background:${esc(x.job.color)};margin-right:6px;"></span>${esc(x.job.name)}</td>
+            <td>${x.shift.mode === 'hours' ? '<span class="pill pill-gray">按时长录入</span>' : `${esc(x.shift.start)}–${esc(x.shift.end)}${x.shift.breakMin > 0 ? ` (休${x.shift.breakMin}分)` : ''}`}</td>
+            <td class="num">${fmtH(x.b.total)}</td>
+            <td class="num" style="color:var(--purple);">${x.b.night > 0 ? fmtH(x.b.night) : '-'}</td>
+            <td class="num">${fmtJPY(x.wage)}</td>
+            <td class="num">${fmtJPY(x.tr)} <span class="pill pill-gray">${esc(x.trTag)}</span></td>
+            <td style="font-size:12px;color:var(--text-2);">${esc(x.shift.note)}</td>
+          </tr>`).join('');
+      }
+
+      function jumpToDataMonthIfEmpty() {
+        const curPrefix = `${viewYear}-${pad2(viewMonth + 1)}`;
+        if (state.shifts.length > 0 && !state.shifts.some(s => s.date.startsWith(curPrefix))) {
+          const firstDate = state.shifts.map(s => s.date).sort()[0];
+          const dt = parseDate(firstDate);
+          viewYear = dt.getFullYear(); viewMonth = dt.getMonth(); selectedDate = firstDate;
+          const mr = monthRange(viewYear, viewMonth);
+          payStart = mr.start; payEnd = mr.end;
+        }
+      }
+
+      function renderAll() {
+        if ($('toggleHolidayRule')) $('toggleHolidayRule').checked = state.settings.enableHolidayRule;
+        if ($('warningThresholdInput')) $('warningThresholdInput').value = state.settings.warningThreshold;
+        const dm = getDailyMap();
+        renderKPIs(dm);
+        renderCalendar(dm);
+        renderChart(dm);
+        renderDetail(dm);
+        renderJobs();
+        renderHolidays();
+        renderPayroll();
+        updateCloudUI();
+      }
+
+      /* ---------------- 模态框与导出 ---------------- */
+      function setShiftModalMode(mode) {
+        $('shiftModeInput').value = mode;
+        $('shiftModeToggle').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+        $('shiftTimeFields').classList.toggle('hidden', mode !== 'time');
+        $('shiftHoursFields').classList.toggle('hidden', mode !== 'hours');
+        updateShiftPreview();
+      }
+
+      function updateShiftPreview() {
+        const job = state.jobs.find(j => j.id === $('shiftJobSelect').value);
+        const mode = $('shiftModeInput').value;
+        const b = mode === 'hours'
+          ? getShiftBreakdown({ mode: 'hours', hours: $('shiftHoursInput').value, manualNightHours: $('shiftManualNightInput').value })
+          : calcTimeBreakdown($('shiftStartInput').value, $('shiftEndInput').value, $('shiftBreakInput').value);
+        const wage = job ? (Math.round(b.total * job.hourlyWage) + (job.nightBonus ? Math.round(b.night * job.hourlyWage * 0.25) : 0)) : 0;
+        $('shiftPreviewBox').innerHTML = `<span>预计工时：<strong>${fmtH(b.total)}</strong></span><span>深夜：<strong>${fmtH(b.night)}</strong></span><span>工资：<strong>${fmtJPY(wage)}</strong></span>`;
+      }
+
+      function openShiftModal(shift = null) {
+        $('shiftJobSelect').innerHTML = state.jobs.map(j => `<option value="${esc(j.id)}">${esc(j.name)} (${fmtJPY(j.hourlyWage)}/h)</option>`).join('');
+        $('shiftModalTitle').textContent = shift ? '编辑排班' : '添加排班';
+        $('shiftEditId').value = shift ? shift.id : '';
+        $('shiftDateInput').value = shift ? shift.date : selectedDate;
+        if (shift) $('shiftJobSelect').value = shift.jobId;
+
+        const mode = shift ? shift.mode : 'time';
+        $('shiftStartInput').value = (shift && shift.start) ? shift.start : '19:00';
+        $('shiftEndInput').value = (shift && shift.end) ? shift.end : '22:30';
+        $('shiftBreakInput').value = shift ? (shift.breakMin || 0) : 0;
+        $('shiftHoursInput').value = (shift && shift.mode === 'hours') ? shift.hours : 4;
+        $('shiftManualNightInput').value = (shift && shift.mode === 'hours') ? (shift.manualNightHours || 0) : 0;
+        $('shiftTransitOverride').value = (shift && shift.transportOverride !== null) ? shift.transportOverride : '';
+        $('shiftNoteInput').value = shift ? shift.note : '';
+
+        setShiftModalMode(mode);
+        $('shiftModal').classList.remove('hidden');
+      }
+
+      function syncNewJobTransitUI() {
+        const m = $('newJobTransitMode').value;
+        $('newJobTransitFields').style.display = m === 'none' ? 'none' : 'grid';
+        $('newJobCapWrap').style.display = m === 'daily' ? 'block' : 'none';
+        $('newJobTransitLabel').textContent = m === 'monthly' ? '固定月交通费 (JPY)' : '单日交通费 (JPY)';
+      }
+
+      function openAddJobModal() {
+        const palette = ['#10b981', '#8b5cf6', '#0ea5e9', '#ec4899', '#eab308', '#6366f1', '#14b8a6'];
+        const used = new Set(state.jobs.map(j => j.color.toLowerCase()));
+        $('newJobName').value = '';
+        $('newJobName').classList.remove('input-err');
+        $('newJobNameErr').classList.add('hidden');
+        $('newJobColor').value = palette.find(c => !used.has(c)) || palette[0];
+        $('newJobWage').value = 1150;
+        $('newJobTransitMode').value = 'daily';
+        $('newJobTransitAmount').value = 500;
+        $('newJobTransitCap').value = 10000;
+        $('newJobNightBonus').checked = true;
+        syncNewJobTransitUI();
+        $('addJobModal').classList.remove('hidden');
+        setTimeout(() => $('newJobName').focus(), 40);
+      }
+
+      function setCloudProviderTab(prov) {
+        $('cloudProviderToggle').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.provider === prov));
+        $('cloudTabWebdav').classList.toggle('hidden', prov !== 'webdav');
+        $('cloudTabGist').classList.toggle('hidden', prov !== 'gist');
+        $('cloudDiagBox').classList.add('hidden');
+      }
+
+      function readCloudCfgFromForm() {
+        const activeBtn = $('cloudProviderToggle').querySelector('.seg-btn.active');
+        const provider = activeBtn ? activeBtn.dataset.provider : 'webdav';
+        return {
+          provider,
+          webdav: {
+            url: $('davUrlInput').value.trim() || 'https://dav.jianguoyun.com/dav/',
+            user: $('davUserInput').value.trim(),
+            pass: $('davPassInput').value.trim(),
+            path: $('davPathInput').value.trim() || 'ShiftTracker/shift_data.json',
+            proxy: $('davProxyInput').value.trim()
+          },
+          gist: {
+            token: $('gistTokenInput').value.trim(),
+            gistId: $('gistIdInput').value.trim(),
+            filename: $('gistFileInput').value.trim() || 'shift_data.json'
+          },
+          lastSyncedAt: cloudCfg.lastSyncedAt
+        };
+      }
+
+      function openCloudConfigModal() {
+        $('davUrlInput').value = cloudCfg.webdav.url || 'https://dav.jianguoyun.com/dav/';
+        $('davUserInput').value = cloudCfg.webdav.user || '';
+        $('davPassInput').value = cloudCfg.webdav.pass || '';
+        $('davPassInput').type = 'password';
+        $('toggleDavPassBtn').textContent = '显示';
+        $('davPathInput').value = cloudCfg.webdav.path || 'ShiftTracker/shift_data.json';
+        $('davProxyInput').value = cloudCfg.webdav.proxy || '';
+        $('workerCodePre').textContent = WORKER_PROXY_SCRIPT;
+
+        $('gistTokenInput').value = cloudCfg.gist.token || '';
+        $('gistTokenInput').type = 'password';
+        $('toggleGistTokenBtn').textContent = '显示';
+        $('gistIdInput').value = cloudCfg.gist.gistId || '';
+        $('gistFileInput').value = cloudCfg.gist.filename || 'shift_data.json';
+
+        setCloudProviderTab(cloudCfg.provider || 'webdav');
+        $('cloudDiagBox').classList.add('hidden');
+        $('cloudConfigModal').classList.remove('hidden');
+      }
+
+      function showDiag(cls, msg) {
+        const box = $('cloudDiagBox');
+        box.className = `diag-box ${cls}`;
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
+
+      async function handleTestCloud() {
+        const tmp = readCloudCfgFromForm();
+        const btn = $('testCloudBtn');
+        btn.disabled = true; btn.textContent = '⏳ 测试中...';
+        try {
+          if (tmp.provider === 'gist') {
+            if (!tmp.gist.token) { showDiag('err', '请先填写 GitHub Token'); return; }
+            const res = await cloudDownload(tmp);
+            if (res.exists) showDiag('ok', `✅ 连接成功 (200 OK)！已读取到云端 Gist 备份（${res.data.shifts.length} 条排班）。`);
+            else showDiag('warn', '✅ Token 验证正常，但云端尚无备份文件（404 / 未填 Gist ID），点击「⬆️ 上传云端」即可自动创建。');
+          } else {
+            if (!tmp.webdav.user || !tmp.webdav.pass) { showDiag('err', '请先填写坚果云账号和应用密码'); return; }
+            const res = await cloudDownload(tmp);
+            if (res.exists) showDiag('ok', `✅ 连接成功 (200 OK)！已读取到云端文件（${res.data.shifts.length} 条排班）。`);
+            else showDiag('warn', '✅ 连接正常 (404)，账号认证通过，但云端尚无该备份文件；点击「⬆️ 上传云端」即可首次创建。');
+          }
+        } catch (err) {
+          if (err.code === '401') showDiag('err', '❌ 认证失败 (401)：账号或应用密码（Token）错误，请核对后重试。');
+          else if (err.code === '403') showDiag('err', '❌ 权限错误 (403)：坚果云禁止在根目录直接读写文件，请确认路径包含文件夹（如 ShiftTracker/shift_data.json）。');
+          else if (err.code === 'CORS') showDiag('err', '❌ 触发浏览器 CORS 跨域拦截：坚果云 WebDAV 不支持网页直连，请展开上方帮助部署免费 Cloudflare Worker 代理，或切换到「GitHub Gist」免代理直连。');
+          else showDiag('err', `❌ 测试失败：${err.message}`);
+        } finally {
+          btn.disabled = false; btn.textContent = '🔌 测试连接';
+        }
+      }
+
+      function exportCsv(start, end) {
+        const { ledger, tot } = calcPayroll(start, end);
+        const rows = [['日期', '兼职', '录入模式', '时段', '休息(分)', '净工时(h)', '深夜(h)', '工资(JPY)', '当日交通费(JPY)', '备注']];
+        ledger.forEach(x => rows.push([
+          x.shift.date, x.job.name, x.shift.mode === 'hours' ? '按时长' : '起止时间',
+          x.shift.mode === 'hours' ? '-' : `${x.shift.start}-${x.shift.end}`,
+          x.shift.breakMin, x.b.total, x.b.night, x.wage, x.tr, x.shift.note
+        ]));
+        rows.push(['合计', '', '', '', '', tot.hours, tot.nightH, tot.base + tot.night, tot.tr, `总计 ${tot.total}`]);
+        const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+        a.download = `shift_payroll_${start}_${end}.csv`;
+        a.click();
+        toast('CSV 已导出', 'ok');
+      }
+
+      /* ---------------- 事件绑定 ---------------- */
+      function bindEvents() {
+        // 云同步按钮
+        on('cloudConfigBtn', 'click', openCloudConfigModal);
+        on('cloudSyncBtn', 'click', handleCloudSync);
+        on('cloudUploadBtn', 'click', handleCloudUploadDirect);
+
+        // 云配置弹窗内事件
+        $('cloudProviderToggle').querySelectorAll('.seg-btn').forEach(b => on(b, 'click', () => setCloudProviderTab(b.dataset.provider)));
+        on('toggleDavPassBtn', 'click', () => {
+          const inp = $('davPassInput');
+          const show = inp.type === 'password';
+          inp.type = show ? 'text' : 'password';
+          $('toggleDavPassBtn').textContent = show ? '隐藏' : '显示';
+        });
+        on('toggleGistTokenBtn', 'click', () => {
+          const inp = $('gistTokenInput');
+          const show = inp.type === 'password';
+          inp.type = show ? 'text' : 'password';
+          $('toggleGistTokenBtn').textContent = show ? '隐藏' : '显示';
+        });
+        on('copyWorkerCodeBtn', 'click', () => {
+          if (copyText(WORKER_PROXY_SCRIPT)) toast('Cloudflare Worker 代理代码已复制', 'ok');
+          else toast('复制失败，请手动选中代码复制', 'err');
+        });
+        on('testCloudBtn', 'click', handleTestCloud);
+        on('saveCloudCfgBtn', 'click', () => {
+          cloudCfg = readCloudCfgFromForm();
+          saveCloudCfg();
+          closeModal('cloudConfigModal');
+          toast('云同步配置已保存在本机', 'ok');
+        });
+        on('clearCloudCfgBtn', 'click', () => {
+          askConfirm('清除云配置', '确定清除本机保存的云同步账号与密码配置吗？（不会影响本地排班数据）', () => {
+            cloudCfg = getDefaultCloudCfg();
+            safeStorage.remove(CLOUD_CFG_KEY);
+            updateCloudUI();
+            closeModal('cloudConfigModal');
+            toast('已清除云配置');
+          });
+        });
+
+        // 主视图切换
+        document.querySelectorAll('.main-tab-btn').forEach(b => on(b, 'click', () => {
+          document.querySelectorAll('.main-tab-btn').forEach(x => x.classList.toggle('active', x === b));
+          $('view-schedule').classList.toggle('hidden', b.dataset.view !== 'schedule');
+          $('view-payroll').classList.toggle('hidden', b.dataset.view !== 'payroll');
+          if (b.dataset.view === 'payroll') renderPayroll();
+        }));
+
+        document.querySelectorAll('.sub-tab').forEach(b => on(b, 'click', () => {
+          document.querySelectorAll('.sub-tab').forEach(x => x.classList.toggle('active', x === b));
+          $('subtab-jobs').classList.toggle('hidden', b.dataset.subtab !== 'jobs');
+          $('subtab-holidays').classList.toggle('hidden', b.dataset.subtab !== 'holidays');
+        }));
+
+        on('prevMonthBtn', 'click', () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderAll(); });
+        on('nextMonthBtn', 'click', () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderAll(); });
+        on('gotoSampleMonthBtn', 'click', () => { viewYear = 2026; viewMonth = 11; selectedDate = '2026-12-20'; lockedWinKey = null; lockedWinDates = null; renderAll(); });
+
+        on('toggleHolidayRule', 'change', (e) => { state.settings.enableHolidayRule = e.target.checked; saveState(); renderAll(); });
+        on('warningThresholdInput', 'change', (e) => { state.settings.warningThreshold = Math.min(28, Math.max(1, Number(e.target.value) || 24)); saveState(); renderAll(); });
+
+        on('calendarGrid', 'click', (e) => {
+          const cell = e.target.closest('.cal-cell');
+          if (!cell) return;
+          selectedDate = cell.dataset.date;
+          lockedWinKey = null; lockedWinDates = null;
+          const dt = parseDate(selectedDate);
+          viewYear = dt.getFullYear(); viewMonth = dt.getMonth();
+          renderAll();
+        });
+
+        on('detailShiftList', 'click', (e) => {
+          const btn = e.target.closest('[data-act]');
+          if (!btn) return;
+          const id = btn.dataset.id;
+          if (btn.dataset.act === 'edit-shift') {
+            const s = state.shifts.find(x => x.id === id);
+            if (s) openShiftModal(s);
+          } else if (btn.dataset.act === 'del-shift') {
+            state.shifts = state.shifts.filter(x => x.id !== id);
+            saveState(); renderAll(); toast('已删除排班');
+          }
+        });
+
+        on('jobsList', 'click', (e) => {
+          const btn = e.target.closest('[data-act]');
+          if (!btn) return;
+          const id = btn.dataset.id;
+          if (btn.dataset.act === 'edit-job') {
+            editingJobId = id; renderJobs();
+          } else if (btn.dataset.act === 'cancel-job-edit') {
+            editingJobId = null; renderJobs();
+          } else if (btn.dataset.act === 'save-job-edit') {
+            const card = btn.closest('[data-edit-job]');
+            const job = state.jobs.find(j => j.id === id);
+            if (!card || !job) return;
+            const n = card.querySelector('.ej-name').value.trim();
+            if (!n) { toast('兼职名称不能为空', 'err'); return; }
+            job.name = n;
+            job.color = card.querySelector('.ej-color').value;
+            job.hourlyWage = Math.max(0, Number(card.querySelector('.ej-wage').value) || 0);
+            job.transportMode = card.querySelector('.ej-tmode').value;
+            job.transportAmount = job.transportMode === 'none' ? 0 : Math.max(0, Number(card.querySelector('.ej-tamt').value) || 0);
+            job.transportCap = job.transportMode === 'daily' ? Math.max(0, Number(card.querySelector('.ej-tcap').value) || 0) : 0;
+            job.nightBonus = card.querySelector('.ej-night').checked;
+            editingJobId = null; saveState(); renderAll(); toast(`已更新「${n}」`, 'ok');
+          } else if (btn.dataset.act === 'del-job') {
+            if (state.jobs.length <= 1) { toast('至少保留一份兼职', 'err'); return; }
+            const j = state.jobs.find(x => x.id === id);
+            askConfirm('删除兼职', `确定删除「${j ? j.name : ''}」吗？`, () => {
+              state.jobs = state.jobs.filter(x => x.id !== id);
+              saveState(); renderAll(); toast('已删除兼职');
+            });
+          }
+        });
+
+        on('jobsList', 'change', (e) => {
+          if (e.target.classList.contains('ej-tmode')) {
+            const card = e.target.closest('[data-edit-job]');
+            if (!card) return;
+            const m = e.target.value;
+            card.querySelector('.ej-tfields').style.display = m === 'none' ? 'none' : 'grid';
+            card.querySelector('.ej-capwrap').style.display = m === 'daily' ? 'block' : 'none';
+          }
+        });
+
+        on('jobsList', 'keydown', (e) => {
+          const card = e.target.closest('[data-edit-job]');
+          if (!card) return;
+          if (e.key === 'Enter') { e.preventDefault(); const sb = card.querySelector('[data-act="save-job-edit"]'); if (sb) sb.click(); }
+          else if (e.key === 'Escape') { editingJobId = null; renderJobs(); }
+        });
+
+        on('holidaysList', 'click', (e) => {
+          const btn = e.target.closest('[data-act="del-hol"]');
+          if (!btn) return;
+          state.holidays = state.holidays.filter(h => h.id !== btn.dataset.id);
+          saveState(); renderAll(); toast('已删除假期区间');
+        });
+        on('addHolidayForm', 'submit', (e) => {
+          e.preventDefault();
+          const name = $('holNameInput').value.trim();
+          const start = $('holStartInput').value, end = $('holEndInput').value;
+          if (!name || !start || !end || end < start) { toast('请检查假期日期范围', 'err'); return; }
+          state.holidays.push({ id: 'hol_' + Date.now(), name, start, end });
+          e.target.reset(); saveState(); renderAll(); toast('已添加假期区间', 'ok');
+        });
+
+        // 排班弹窗
+        on('openAddShiftBtn', 'click', () => openShiftModal(null));
+        $('shiftModeToggle').querySelectorAll('.seg-btn').forEach(b => on(b, 'click', () => setShiftModalMode(b.dataset.mode)));
+        ['shiftJobSelect', 'shiftStartInput', 'shiftEndInput', 'shiftBreakInput', 'shiftHoursInput', 'shiftManualNightInput']
+          .forEach(id => on(id, 'input', updateShiftPreview));
+
+        on('shiftForm', 'submit', (e) => {
+          e.preventDefault();
+          const id = $('shiftEditId').value;
+          const date = $('shiftDateInput').value;
+          const mode = $('shiftModeInput').value;
+          const rawO = $('shiftTransitOverride').value.trim();
+          const payload = {
+            id: id || ('s_' + Date.now()),
+            date,
+            jobId: $('shiftJobSelect').value,
+            mode,
+            hours: mode === 'hours' ? r2(Number($('shiftHoursInput').value) || 0) : null,
+            start: mode === 'time' ? $('shiftStartInput').value : '',
+            end: mode === 'time' ? $('shiftEndInput').value : '',
+            breakMin: mode === 'time' ? Math.max(0, Number($('shiftBreakInput').value) || 0) : 0,
+            manualNightHours: mode === 'hours' ? r2(Math.max(0, Number($('shiftManualNightInput').value) || 0)) : 0,
+            transportOverride: rawO === '' ? null : Math.max(0, Number(rawO) || 0),
+            note: $('shiftNoteInput').value.trim()
+          };
+          if (getShiftBreakdown(payload).total <= 0) {
+            toast('实际工作时长必须大于 0', 'err'); return;
+          }
+          if (id) {
+            const idx = state.shifts.findIndex(x => x.id === id);
+            if (idx >= 0) state.shifts[idx] = payload;
+            toast('排班已更新', 'ok');
+          } else {
+            state.shifts.push(payload);
+            toast('已添加排班', 'ok');
+          }
+          selectedDate = date;
+          const dt = parseDate(date);
+          viewYear = dt.getFullYear(); viewMonth = dt.getMonth();
+          saveState(); closeModal('shiftModal'); renderAll();
+        });
+
+        // 新增兼职弹窗
+        on('openAddJobBtn', 'click', openAddJobModal);
+        on('newJobTransitMode', 'change', syncNewJobTransitUI);
+        on('newJobName', 'input', () => { $('newJobName').classList.remove('input-err'); $('newJobNameErr').classList.add('hidden'); });
+        on('addJobForm', 'submit', (e) => {
+          e.preventDefault();
+          const inp = $('newJobName'), name = inp.value.trim();
+          if (!name) { inp.classList.add('input-err'); $('newJobNameErr').classList.remove('hidden'); inp.focus(); return; }
+          const m = $('newJobTransitMode').value;
+          state.jobs.push({
+            id: 'job_' + Date.now(), name, color: $('newJobColor').value,
+            hourlyWage: Math.max(0, Number($('newJobWage').value) || 0),
+            transportMode: m, transportAmount: m === 'none' ? 0 : Math.max(0, Number($('newJobTransitAmount').value) || 0),
+            transportCap: m === 'daily' ? Math.max(0, Number($('newJobTransitCap').value) || 0) : 0,
+            nightBonus: $('newJobNightBonus').checked
+          });
+          saveState(); closeModal('addJobModal'); renderAll(); toast(`已添加「${name}」`, 'ok');
+        });
+
+        // 模态框关闭
+        document.querySelectorAll('[data-close]').forEach(b => on(b, 'click', () => closeModal(b.dataset.close)));
+        ['shiftModal', 'addJobModal', 'confirmModal', 'cloudConfigModal', 'syncDiffModal'].forEach(id => {
+          on(id, 'click', (e) => { if (e.target.id === id) closeModal(id); });
+        });
+        on(document, 'keydown', (e) => {
+          if (e.key === 'Escape') ['addJobModal', 'shiftModal', 'confirmModal', 'cloudConfigModal', 'syncDiffModal'].forEach(closeModal);
+        });
+        on('confirmOkBtn', 'click', () => { closeModal('confirmModal'); if (confirmCb) confirmCb(); confirmCb = null; });
+
+        // 工资视图周期
+        on('payStartInput', 'change', (e) => { payStart = e.target.value; renderPayroll(); });
+        on('payEndInput', 'change', (e) => { payEnd = e.target.value; renderPayroll(); });
+        document.querySelectorAll('.pay-preset').forEach(b => on(b, 'click', () => {
+          const p = b.dataset.preset;
+          if (p === 'month') { const r = monthRange(viewYear, viewMonth); payStart = r.start; payEnd = r.end; }
+          else {
+            const py = viewMonth === 0 ? viewYear - 1 : viewYear, pm = viewMonth === 0 ? 11 : viewMonth - 1;
+            const sd = p === 'c20' ? 21 : 16, ed = p === 'c20' ? 20 : 15;
+            payStart = `${py}-${pad2(pm + 1)}-${pad2(sd)}`;
+            payEnd = `${viewYear}-${pad2(viewMonth + 1)}-${pad2(ed)}`;
+          }
+          renderPayroll();
+        }));
+        on('exportPayrollCsvBtn', 'click', () => exportCsv(payStart, payEnd));
+
+        // 顶部备份 / 导入 / CSV / 重置
+        on('exportJsonBtn', 'click', () => {
+          const exportData = buildExportPayload(state);
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' }));
+          a.download = `shift_tracker_backup_${fmtDate(new Date())}.json`;
+          a.click(); toast('JSON 备份已下载（不含云凭据）', 'ok');
+        });
+
+        on('importJsonInput', 'change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = (ev) => {
+            try {
+              const p = JSON.parse(ev.target.result);
+              if (!p || typeof p !== 'object' || (!Array.isArray(p.shifts) && !Array.isArray(p.jobs))) {
+                throw new Error('格式错误');
+              }
+              state = normalizeState(p);
+              saveState();
+              jumpToDataMonthIfEmpty();
+              renderAll();
+              const hoursModeCount = state.shifts.filter(s => s.mode === 'hours').length;
+              toast(`导入成功：${state.jobs.length} 份兼职，${state.shifts.length} 条排班（含 ${hoursModeCount} 条按时长记录）`, 'ok');
+            } catch {
+              toast('JSON 文件格式不正确，导入失败', 'err');
+            }
+          };
+          r.readAsText(f); e.target.value = '';
+        });
+
+        on('exportCsvBtn', 'click', () => { const r = monthRange(viewYear, viewMonth); exportCsv(r.start, r.end); });
+        on('resetDemoBtn', 'click', () => askConfirm('重置示例数据', '恢复为 2026年12月 预置排班示例数据？', () => {
+          state = getDefaultState(); viewYear = 2026; viewMonth = 11; selectedDate = '2026-12-20';
+          payStart = '2026-12-01'; payEnd = '2026-12-31';
+          saveState(); renderAll(); toast('已恢复示例数据', 'ok');
+        }));
+        on('fatalResetBtn', 'click', () => { safeStorage.remove(STORAGE_KEY); state = getDefaultState(); $('fatalBanner').classList.add('hidden'); renderAll(); toast('已重置修复', 'ok'); });
+      }
+
+      /* ---------------- 启动守卫 ---------------- */
+      function init() {
+        try {
+          bindEvents();
+          renderAll();
+        } catch (err) {
+          const b = $('fatalBanner'), m = $('fatalMsg');
+          if (m) m.textContent = `初始化遇到异常：${err && err.message ? err.message : String(err)}`;
+          if (b) b.classList.remove('hidden');
+        }
+      }
+
+      if (document.readyState !== 'loading') init();
+      else document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
